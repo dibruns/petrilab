@@ -1,4 +1,4 @@
-# PetriLab – Architektur
+# PetriLab: Architektur
 
 Kurzer Überblick über Code-Struktur und Entwicklungsablauf.
 
@@ -12,7 +12,7 @@ Kurzer Überblick über Code-Struktur und Entwicklungsablauf.
 ## Verzeichnisse
 
 ```
-src/model/        Fachlogik ohne UI – reine Funktionen, unveränderliche Datenstrukturen, gut getestet
+src/model/        Fachlogik ohne UI: reine Funktionen, unveränderliche Datenstrukturen, gut getestet
   types.ts          Datentypen: PetriNet, Place, Transition, Arc, Workflow-Rollen, Aktivitäten
   parser.ts         Tupel-Notation → ParsedNet, Fehler mit Position (Zeile/Spalte)
   serialize.ts      Netz → Notation (plain / Unicode / ASCII)
@@ -21,6 +21,7 @@ src/model/        Fachlogik ohne UI – reine Funktionen, unveränderliche Daten
   analysis.ts       Erreichbarkeits-/Überdeckungsgraph, Verhaltenseigenschaften, Workflownetze
   structure.ts      Strukturelle Eigenschaften (Zusammenhang, free-choice)
   calculator.ts     Schritte/Schrittfolgen parsen und auswerten, kleinste Markierungen
+  invariants.ts     Inzidenzmatrix, Stelleninvarianten (Farkas-Algorithmus), Überdeckung, 0/1-Suche
   examples.ts       Beispielnetze für die Bibliothek
 src/canvas/       Zeichenfläche (SVG), Feder-Layout, Geometrie, Beschriftung, Layout für Zustandsgraphen
 src/components/   React-Komponenten: Header, Bibliothek, Werkbank-Ansichten, Inspektor, Dialoge

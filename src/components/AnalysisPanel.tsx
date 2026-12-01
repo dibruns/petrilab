@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { analyze, FEEDBACK_ID, feedbackNet, type AnalysisResult, type PropertyResult, type TransitionLevel, type Tri, type Witness, type WorkflowResult } from '../model/analysis';
 import { uid } from '../model/ids';
-import { markingMultiset } from '../model/semantics';
+import { formatWeights, invariantReport, weightedSum } from '../model/invariants';
+import { initialMarking, markingMultiset } from '../model/semantics';
 import { serializeNet } from '../model/serialize';
 import { analyzeStructure } from '../model/structure';
 import type { PetriNet } from '../model/types';
@@ -48,6 +49,8 @@ export function AnalysisPanel() {
   const net = useActiveNet();
   const key = useMemo(() => serializeNet(net), [net]);
   const structure = useMemo(() => analyzeStructure(net), [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Eine Stelleninvariante, die alle Stellen überdeckt, belegt Beschränktheit unabhängig vom Zustandsraum
+  const covering = useMemo(() => (net.places.length ? invariantReport(net).covering : null), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [result, setResult] = useState<{ key: string; r: AnalysisResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,7 +105,15 @@ export function AnalysisPanel() {
           </>
         )}
       </p>
-      <PropertyCard title="beschränkt" result={r.bounded} definition={DEFINITIONS.bounded} net={net} />
+      <PropertyCard title="beschränkt" result={r.bounded} definition={DEFINITIONS.bounded} net={net}>
+        {covering && (
+          <p className="muted small">
+            Zusätzlicher Beleg: Die Stelleninvariante <span className="math">{formatWeights(net, covering)}</span> überdeckt alle Stellen. Ihre
+            gewichtete Markensumme bleibt immer {weightedSum(net, covering, initialMarking(net))}, also ist das Netz für jede Anfangsmarkierung
+            beschränkt (Reiter „Invarianten“).
+          </p>
+        )}
+      </PropertyCard>
       <PropertyCard title="terminiert" result={r.terminating} definition={DEFINITIONS.terminating} net={net} />
       <PropertyCard title="verklemmungsfrei" result={r.deadlockFree} definition={DEFINITIONS.deadlock} net={net}>
         {r.workflow && isFinalMarking(r.deadlockFree.witness?.marking, r.workflow.sinkId) && (

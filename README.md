@@ -1,6 +1,6 @@
 # PetriLab
 
-PetriLab ist eine Web-App zum Zeichnen, Simulieren und Analysieren von Petrinetzen – gedacht für Studierende, die
+PetriLab ist eine Web-App zum Zeichnen, Simulieren und Analysieren von Petrinetzen. Sie ist gedacht für Studierende, die
 Petrinetze lernen und Aufgaben dazu üben wollen. Die App läuft vollständig im Browser, ohne Installation und ohne Server.
 
 ![PetriLab mit einem Beispielnetz und der Analyse](docs/screenshot.png)
@@ -10,25 +10,26 @@ Petrinetze lernen und Aufgaben dazu üben wollen. Die App läuft vollständig im
 1. Die neueste `petrilab.html` unter **Releases** herunterladen.
 2. Per Doppelklick im Browser öffnen. Eine Internetverbindung ist nicht nötig.
 
-Die Netze werden im Browser gespeichert. Vor dem Wechsel auf eine neue Version am besten über „Alle exportieren“
+Die Netze werden im Browser gespeichert. Vor dem Wechsel auf eine neue Version am besten über "Alle exportieren"
 sichern und danach wieder importieren.
 
 ## Was PetriLab kann
 
-- **Zeichnen oder eingeben:** Netze per Maus zeichnen oder in Tupel-Notation eingeben – Text und Graph bleiben synchron.
+- **Zeichnen oder eingeben:** Netze per Maus zeichnen oder in Tupel-Notation eingeben. Text und Graph bleiben synchron.
 - **Simulieren:** Aktivierte Transitionen schalten per Klick. Der Inspektor erklärt, warum eine Transition *nicht*
   aktiviert ist.
 - **Analysieren:** zusammenhängend, stark zusammenhängend, free-choice, beschränkt, terminiert, verklemmungsfrei,
   lebendig. Jede Aussage kommt mit einem Beleg, der sich im Simulator nachspielen lässt.
 - **Workflownetze:** Erkennung mit Begründung und Prüfung auf Soundness auf zwei Wegen.
 - **Rechnen üben:** Schaltfolgen, Schritte und Schrittfolgen prüfen, kleinste aktivierende Markierung bestimmen. Erst
-  die eigene Antwort eingeben, dann prüfen lassen – der Rechenweg erscheint auf Knopfdruck.
-- **Zustandsgraphen:** Erreichbarkeits- bzw. Überdeckungsgraph; ein Klick auf einen Zustand springt in den Simulator.
+  die eigene Antwort eingeben, dann prüfen lassen. Der Rechenweg erscheint auf Knopfdruck.
+- **Zustandsgraphen:** Erreichbarkeits- bzw. Überdeckungsgraph. Ein Klick auf einen Zustand springt in den Simulator.
+- **Stelleninvarianten:** Inzidenzmatrix, eigene Kandidaten prüfen (Rechnung je Transition), minimale Stelleninvarianten,
+  Überdeckung aller Stellen und Gewichte 0/1. Auch hier gilt: erst selbst antworten, dann prüfen.
 - **Bibliothek und Export:** mehrere Netze, Beispielnetze, Import und Export als JSON, SVG, PNG und Notation.
 
 ## Geplant
 
-- **Stelleninvarianten:** eigene Kandidaten prüfen und minimale Stelleninvarianten berechnen lassen.
 - **Prozessnetze:** Prozessnetze beim Simulieren mitwachsen lassen, passende Prozessnetze aufzählen und zählen.
 
 ## Notation
@@ -51,10 +52,10 @@ sichern und danach wieder importieren.
 ## Wie PetriLab entstanden ist
 
 PetriLab habe ich mit Claude Code entwickelt, einem KI-Agenten für Softwareentwicklung. Ich habe festgelegt, was die
-App können muss, welche Fachbegriffe gelten und wie Ergebnisse dargestellt werden; den Code hat der Agent geschrieben.
+App können muss, welche Fachbegriffe gelten und wie Ergebnisse dargestellt werden. Den Code hat der Agent geschrieben.
 Damit die Ergebnisse verlässlich sind, ist die Fachlogik von der Oberfläche getrennt und durch automatisierte Tests
 abgesichert. Analyseergebnisse werden mit einem nachprüfbaren Beleg angezeigt, und was sich nicht entscheiden lässt,
-meldet PetriLab als „unbekannt“, statt zu raten.
+meldet PetriLab als "unbekannt", statt zu raten.
 
 ## Selbst bauen
 
@@ -71,6 +72,6 @@ Aufbau des Codes und Entwicklungsablauf: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.
 
 ## Grenzen
 
-- Die Analyse bricht nach 5 000 Markierungen ab und weist darauf hin.
-- Bei unbeschränkten Netzen lassen sich Lebendigkeit und Reversibilität im Allgemeinen nicht entscheiden; PetriLab
-  meldet dann „unbekannt“, sofern kein Gegenbeispiel gefunden wurde.
+- Die Analyse bricht nach 5.000 Markierungen ab und weist darauf hin.
+- Bei unbeschränkten Netzen lassen sich Lebendigkeit und Reversibilität im Allgemeinen nicht entscheiden. PetriLab
+  meldet dann "unbekannt", sofern kein Gegenbeispiel gefunden wurde.

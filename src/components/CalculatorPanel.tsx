@@ -97,7 +97,7 @@ export function CalculatorPanel() {
 
 /* ------------------------------------------------------------------ */
 
-function MarkingText({ net, m }: { net: PetriNet; m: Marking }) {
+export function MarkingText({ net, m }: { net: PetriNet; m: Marking }) {
   return (
     <span className="marking">
       <span className="math">{markingMultiset(net, m)}</span> <span className="muted vec">{formatVector(net, m)}</span>
@@ -183,7 +183,7 @@ function EnabledAnswer({ net, enabled, reached }: { net: PetriNet; enabled: bool
   );
 }
 
-function Solution({ reveal, children, label = 'Rechenweg anzeigen' }: { reveal: boolean; children: React.ReactNode; label?: string }) {
+export function Solution({ reveal, children, label = 'Rechenweg anzeigen' }: { reveal: boolean; children: React.ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   if (reveal || open) return <div className="solution">{children}</div>;
   return (

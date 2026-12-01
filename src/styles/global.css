@@ -1647,16 +1647,21 @@ span.chip {
 .view-tabs {
   display: flex;
   gap: 2px;
-  padding: 6px 8px 0;
+  padding: 6px 4px 0;
   border-bottom: 1px solid var(--border);
   background: var(--panel-2);
   flex-shrink: 0;
+  /* bei schmaler Werkbank waagerecht scrollen statt umbrechen */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .view-tabs button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 7px 9px;
+  white-space: nowrap;
+  flex-shrink: 0;
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: var(--radius) var(--radius) 0 0;
@@ -2016,4 +2021,64 @@ span.chip {
   flex: 1 1 auto;
   height: auto;
   min-height: 300px;
+}
+
+/* ==========================================================================
+   Stelleninvarianten
+   ========================================================================== */
+
+.calc-card summary {
+  cursor: pointer;
+}
+.calc-card .inline-h3 {
+  display: inline;
+  margin: 0;
+}
+.inc-table {
+  width: auto;
+  margin: 8px 0;
+}
+.inc-table th,
+.inc-table td {
+  text-align: right;
+}
+.inc-table tbody th {
+  text-align: left;
+  color: var(--text);
+}
+.inc-table td.pos {
+  color: var(--accent);
+}
+.inc-table td.neg {
+  color: var(--danger);
+}
+.inc-table td.zero {
+  color: var(--muted);
+}
+.calc-table td sub {
+  font-size: 9px;
+  color: var(--muted);
+  margin-left: 1px;
+}
+.card-intro {
+  margin: -4px 0 10px;
+}
+.card-intro p {
+  margin: 0 0 6px;
+}
+.card-intro .formula {
+  margin: 6px 0 8px;
+  padding-left: 16px;
+}
+.card-intro .formula .math {
+  font-size: 14px;
+  color: var(--text);
+  margin-right: 6px;
+}
+.th-formula {
+  display: block;
+  font-weight: 400;
+}
+.question .q-hint {
+  margin: -4px 0 8px;
 }

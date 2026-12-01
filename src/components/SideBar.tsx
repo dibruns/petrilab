@@ -6,6 +6,7 @@ import { CalculatorPanel } from './CalculatorPanel';
 import { Icon, type IconName } from './Icons';
 import { Inspector } from './Inspector';
 import { NotationPanel } from './NotationPanel';
+import { InvariantsPanel } from './InvariantsPanel';
 import { StateGraphPanel } from './StateGraphPanel';
 
 /**
@@ -16,6 +17,7 @@ const VIEWS: { id: SideView; label: string; icon: IconName; title: string }[] = 
   { id: 'netz', label: 'Netz', icon: 'code', title: 'Notation, Element und Analyse' },
   { id: 'rechnen', label: 'Rechnen', icon: 'sigma', title: 'Schaltfolgen, Schritte und kleinste Markierungen' },
   { id: 'graph', label: 'Graph', icon: 'graph', title: 'Erreichbarkeits- bzw. Überdeckungsgraph' },
+  { id: 'invarianten', label: 'Invarianten', icon: 'scale', title: 'Stelleninvarianten und Inzidenzmatrix' },
 ];
 
 
@@ -77,6 +79,9 @@ export function SideBar() {
         </div>
         <div className="view-pane" hidden={view !== 'graph'}>
           <StateGraphPanel active={view === 'graph'} />
+        </div>
+        <div className="view-pane" hidden={view !== 'invarianten'}>
+          <InvariantsPanel active={view === 'invarianten'} />
         </div>
       </div>
     </aside>

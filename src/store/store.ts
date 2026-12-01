@@ -31,8 +31,8 @@ export interface Toast {
 export type InspectorTab = 'element' | 'analysis';
 
 /** Ansichten der rechten Spalte (Werkbank). */
-export type SideView = 'netz' | 'rechnen' | 'graph';
-export const SIDE_VIEWS: SideView[] = ['netz', 'rechnen', 'graph'];
+export type SideView = 'netz' | 'rechnen' | 'graph' | 'invarianten';
+export const SIDE_VIEWS: SideView[] = ['netz', 'rechnen', 'graph', 'invarianten'];
 
 function viewFromHash(): SideView {
   if (typeof location === 'undefined') return 'netz';
