@@ -2264,3 +2264,20 @@ span.chip {
   font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
   font-style: italic;
 }
+.licenses summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.licenses-text {
+  margin: 8px 0 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}

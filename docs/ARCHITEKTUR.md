@@ -22,6 +22,7 @@ src/model/        Fachlogik ohne UI: reine Funktionen, unveränderliche Datenstr
   structure.ts      Strukturelle Eigenschaften (Zusammenhang, free-choice)
   calculator.ts     Schritte/Schrittfolgen parsen und auswerten, kleinste Markierungen
   invariants.ts     Inzidenzmatrix, Stelleninvarianten (Farkas-Algorithmus), Überdeckung, 0/1-Suche
+  siphons.ts        Siphons und Traps: Verklemmungsfreiheit, Lebendigkeit free-choice (Satz von Commoner)
   graphBuilder.ts   Erreichbarkeits-/Überdeckungsgraph selbst aufbauen: Schrittprüfung, ω-Regel
   examples.ts       Beispielnetze für die Bibliothek
 src/canvas/       Zeichenfläche (SVG), Feder-Layout, Geometrie, Beschriftung, Layout für Zustandsgraphen
