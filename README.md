@@ -7,7 +7,8 @@ Petrinetze lernen und Aufgaben dazu üben wollen. Die App läuft vollständig im
 
 ## Nutzen
 
-1. Die neueste `petrilab.html` unter **Releases** herunterladen.
+1. Die neueste [`petrilab.html`](https://github.com/dibruns/petrilab/releases/latest/download/petrilab.html)
+   herunterladen (alle Versionen unter [Releases](https://github.com/dibruns/petrilab/releases)).
 2. Per Doppelklick im Browser öffnen, am besten in Edge, Brave oder einem anderen Chromium-basierten Browser.
    Firefox funktioniert ebenfalls. Eine Internetverbindung ist nicht nötig.
 
@@ -43,7 +44,7 @@ gehen. Verwende zum Bearbeiten möglichst nur einen Tab.
 
 ## Geplant
 
-- **Prozessnetze:** Prozessnetze beim Simulieren mitwachsen lassen, passende Prozessnetze aufzählen und zählen.
+- **Prozessnetze:** beim Simulieren mitwachsen lassen, alle passenden Prozessnetze auflisten und ihre Anzahl bestimmen.
 
 ## Notation
 
