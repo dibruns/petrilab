@@ -1,5 +1,8 @@
 import notices from '../../THIRD_PARTY_NOTICES.md?raw';
+import { parseNotices } from '../lib/notices';
 import { Modal } from './Modal';
+
+const PACKAGES = parseNotices(notices);
 
 const SHORTCUTS: [string, string][] = [
   ['V', 'Auswählen & Verschieben'],
@@ -95,7 +98,17 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           <h3>Lizenzen</h3>
           <details className="licenses">
             <summary>Verwendete Software und Schriften</summary>
-            <pre className="licenses-text">{notices}</pre>
+            <p className="licenses-intro">PetriLab enthält Software und Schriften Dritter. Die Lizenztexte stehen unverändert bei den Paketen.</p>
+            <div className="licenses-list">
+              {PACKAGES.map((p) => (
+                <details key={p.name} className="license-item">
+                  <summary>
+                    <span className="license-name">{p.name}</span> {p.version} · {p.license}
+                  </summary>
+                  <pre className="licenses-text">{p.text}</pre>
+                </details>
+              ))}
+            </div>
           </details>
           <p className="muted small">
             PetriLab {__APP_VERSION__} · Build {__BUILD_DATE__}

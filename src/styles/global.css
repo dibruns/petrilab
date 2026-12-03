@@ -2264,20 +2264,50 @@ span.chip {
   font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
   font-style: italic;
 }
-.licenses summary {
+.licenses > summary {
   cursor: pointer;
   font-size: 13px;
 }
+.licenses-intro {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.licenses-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+.license-item {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 0;
+}
+.license-item > summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.license-name {
+  font-family: var(--font-mono);
+}
 .licenses-text {
-  margin: 8px 0 0;
-  max-height: 260px;
+  margin: 6px 0 4px;
+  max-height: 240px;
   overflow: auto;
   padding: 8px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.45;
+  font-variant-ligatures: none;
   white-space: pre-wrap;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--panel-2);
+}
+.stage-split.stage-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage-split.stage-wide > .stage-pane:first-child {
+  display: none;
+}
+.stage-wide .stage-graph {
+  border-left: 0;
 }
