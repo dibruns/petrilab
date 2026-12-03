@@ -28,7 +28,15 @@ export default defineConfig(({ mode }) => {
       __APP_VERSION__: JSON.stringify(pkg.version),
       __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
     },
-    build: single ? { outDir: 'dist-single', emptyOutDir: true, copyPublicDir: false } : undefined,
+    build: single
+      ? {
+          outDir: 'dist-single',
+          emptyOutDir: true,
+          copyPublicDir: false,
+          // In der Einzeldatei gibt es keine nachzuladenden Module: Vites modulepreload-Polyfill wäre toter Code
+          modulePreload: { polyfill: false },
+        }
+      : undefined,
     test: {
       environment: 'node',
       include: ['src/**/*.test.ts'],
