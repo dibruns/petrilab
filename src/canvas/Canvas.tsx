@@ -36,7 +36,11 @@ const MAX_K = 3;
 const FIRE_MS = 560;
 const prefersReducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Canvas({ children }: { children?: React.ReactNode }) {
+/**
+ * `frozen`: feste Markierung anzeigen, Netz nur ansehen (kein Bearbeiten, kein Schalten, nur Verschieben der Ansicht).
+ * Wird beim Aufbau eines Zustandsgraphen genutzt; ω steht als Infinity in der Markierung.
+ */
+export function Canvas({ children, frozen }: { children?: React.ReactNode; frozen?: Marking }) {
   const net = useActiveNet();
   const mode = useStore((s) => s.mode);
   const tool = useStore((s) => s.tool);
@@ -183,15 +187,16 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   }, [anim]);
 
   const displayMarking: Marking = useMemo(() => {
+    if (frozen) return frozen;
     if (mode === 'edit') return Object.fromEntries(net.places.map((p) => [p.id, p.tokens]));
     if (anim) return consume(net, anim.event.before, anim.event.transitionId);
     return sim.marking;
-  }, [mode, net, sim.marking, anim]);
+  }, [frozen, mode, net, sim.marking, anim]);
 
   const enabledSet = useMemo(() => {
-    if (mode !== 'simulate') return new Set<string>();
+    if (frozen || mode !== 'simulate') return new Set<string>();
     return new Set(net.transitions.filter((t) => isEnabled(net, sim.marking, t.id)).map((t) => t.id));
-  }, [mode, net, sim.marking]);
+  }, [frozen, mode, net, sim.marking]);
 
   /* ---------------- Zeiger-Interaktion ---------------- */
   const store = useStore.getState;
@@ -227,6 +232,11 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
     const world = toWorld(e.clientX, e.clientY);
     const start = { x: e.clientX, y: e.clientY };
 
+    if (frozen) {
+      capture(e.currentTarget, e.pointerId);
+      dragRef.current = { kind: 'pan', pointerId: e.pointerId, start, startView: viewRef.current, moved: false };
+      return;
+    }
     if (nodeEl) {
       const id = nodeEl.dataset.nodeId!;
       const nodeKind = nodeEl.dataset.kind as NodeKind;
@@ -309,7 +319,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   };
 
   const onDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (mode !== 'edit') return;
+    if (frozen || mode !== 'edit') return;
     // Wegen der Zeigererfassung beim Ziehen meldet der Browser den Doppelklick
     // am <svg> statt am Knoten – daher den Knoten über die Position bestimmen.
     const id = nodeAt(toWorld(e.clientX, e.clientY));
@@ -331,7 +341,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
     return m;
   }, [net.places, net.transitions]);
 
-  const hoverTransition = mode === 'simulate' && hover && kinds.get(hover) === 'transition' ? hover : null;
+  const hoverTransition = !frozen && mode === 'simulate' && hover && kinds.get(hover) === 'transition' ? hover : null;
   const selectedId = selection?.id;
 
   /*
@@ -471,7 +481,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
         e.currentTarget.scrollLeft = 0;
         e.currentTarget.scrollTop = 0;
       }}
-      data-mode={mode}
+      data-mode={frozen ? 'frozen' : mode}
       style={{ backgroundSize: `${gridSize}px ${gridSize}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
     >
       <svg

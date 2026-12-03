@@ -54,8 +54,8 @@ sichern und danach wieder importieren.
 PetriLab habe ich mit Claude Code entwickelt, einem KI-Agenten für Softwareentwicklung. Ich habe festgelegt, was die
 App können muss, welche Fachbegriffe gelten und wie Ergebnisse dargestellt werden. Den Code hat der Agent geschrieben.
 Damit die Ergebnisse verlässlich sind, ist die Fachlogik von der Oberfläche getrennt und durch automatisierte Tests
-abgesichert. Analyseergebnisse werden mit einem nachprüfbaren Beleg angezeigt, und was sich nicht entscheiden lässt,
-meldet PetriLab als "unbekannt", statt zu raten.
+abgesichert. Analyseergebnisse werden mit einem nachprüfbaren Beleg angezeigt, und was PetriLab nicht entscheiden kann,
+meldet es als "unbekannt", statt zu raten.
 
 ## Selbst bauen
 
@@ -73,5 +73,7 @@ Aufbau des Codes und Entwicklungsablauf: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.
 ## Grenzen
 
 - Die Analyse bricht nach 5.000 Markierungen ab und weist darauf hin.
-- Bei unbeschränkten Netzen lassen sich Lebendigkeit und Reversibilität im Allgemeinen nicht entscheiden. PetriLab
-  meldet dann "unbekannt", sofern kein Gegenbeispiel gefunden wurde.
+- Bei unbeschränkten Netzen arbeitet PetriLab mit dem Überdeckungsgraphen. An ihm lassen sich Lebendigkeit,
+  Reversibilität und Verklemmungsfreiheit nicht ablesen, weil ω viele verschiedene Markierungen zusammenfasst.
+  Grundsätzlich sind diese Eigenschaften zwar entscheidbar, die Verfahren dafür sind aber sehr aufwendig und in
+  PetriLab nicht umgesetzt. PetriLab meldet dann "unbekannt", sofern es kein Gegenbeispiel findet.

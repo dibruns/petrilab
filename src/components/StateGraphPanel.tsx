@@ -9,6 +9,7 @@ import { downloadText, slugify } from '../lib/files';
 import type { PetriNet } from '../model/types';
 import { useActiveNet, useStore } from '../store/store';
 import { Icon } from './Icons';
+import { BuildPanel } from './GraphBuilder';
 import { Modal } from './Modal';
 
 /**
@@ -23,6 +24,15 @@ import { Modal } from './Modal';
  */
 
 const MAX_DRAWN = 300;
+
+/** Seiten für Schleifen; bei Gleichstand gewinnt die erste (oben). */
+type LoopSide = { ang: number; v: [number, number] };
+const LOOP_SIDES: LoopSide[] = [
+  { ang: 0, v: [0, -1] },
+  { ang: 90, v: [1, 0] },
+  { ang: 270, v: [-1, 0] },
+  { ang: 180, v: [0, 1] },
+];
 const MIN_K = 0.15;
 const MAX_K = 2.5;
 
@@ -32,14 +42,16 @@ const GRAPH_CSS = `
 .sg .sg-node text { font-size: 13px; fill: var(--c-label); text-anchor: middle; dominant-baseline: central; }
 .sg .sg-node.ms text { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-style: italic; font-size: 14px; }
 .sg .sg-node.dead rect { stroke: var(--c-arc); stroke-width: 1px; stroke-dasharray: 3 3; }
+.sg .sg-node.open rect { stroke: var(--c-arc); stroke-width: 1px; stroke-dasharray: 6 3; opacity: 0.7; }
+.sg .sg-node.open text { opacity: 0.75; }
 .sg .sg-edge path { fill: none; stroke: var(--c-arc); stroke-width: 1.4px; }
 .sg .sg-edge polygon, .sg .sg-start-head { fill: var(--c-arc); }
 .sg .sg-edge text { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-style: italic; font-size: 14px; fill: var(--c-label); dominant-baseline: central; paint-order: stroke; stroke: var(--c-halo); stroke-width: 4px; stroke-linejoin: round; }
 .sg .sg-start { stroke: var(--c-arc); stroke-width: 1.4px; }
 `;
 
-type Format = 'vector' | 'multiset';
-type Arrangement = 'grid' | 'layers';
+export type Format = 'vector' | 'multiset';
+export type Arrangement = 'grid' | 'layers';
 
 function formatMarking(net: PetriNet, marking: (number | null)[], format: Format): string {
   if (format === 'vector') return `(${marking.map((v) => (v === null ? 'ω' : v)).join(',')})`;
@@ -51,7 +63,7 @@ function formatMarking(net: PetriNet, marking: (number | null)[], format: Format
 }
 
 /** Δ(t) = t• − •t je Transition, in der Reihenfolge von P */
-function deltasOf(net: PetriNet): Record<string, number[]> {
+export function deltasOf(net: PetriNet): Record<string, number[]> {
   return Object.fromEntries(
     net.transitions.map((t) => {
       const pre = stepPreset(net, [{ tId: t.id, n: 1 }]);
@@ -70,10 +82,12 @@ export function StateGraphPanel({ active }: { active: boolean }) {
   const [format, setFormat] = useState<Format>('vector');
   const [arrangement, setArrangement] = useState<Arrangement | null>(null);
   const [big, setBig] = useState(false);
+  const graphView = useStore((s) => s.graphView);
+  const setGraphView = useStore((s) => s.setGraphView);
 
   // Nur rechnen, wenn die Ansicht sichtbar ist
   const structureKey = useMemo(() => JSON.stringify([net.places.map((p) => [p.id, p.tokens]), net.transitions.map((t) => t.id), net.arcs]), [net]);
-  const graph = useMemo(() => (active ? stateGraph(net) : null), [active, structureKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const graph = useMemo(() => (active && graphView === 'solution' ? stateGraph(net) : null), [active, graphView, structureKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const grid = useMemo(
     () => (graph && graph.nodes.length <= MAX_DRAWN ? gridLayout(graph, deltasOf(net), net.transitions.map((t) => t.id)) : null),
     [graph], // eslint-disable-line react-hooks/exhaustive-deps
@@ -83,6 +97,24 @@ export function StateGraphPanel({ active }: { active: boolean }) {
   const effective: Arrangement = arrangement === 'grid' && grid ? 'grid' : arrangement === 'layers' ? 'layers' : gridGood ? 'grid' : 'layers';
 
   if (!active) return null;
+  const viewSwitch = (
+    <div className="segmented graph-view-switch" role="radiogroup" aria-label="Graph ansehen oder selbst aufbauen">
+      <button role="radio" aria-checked={graphView === 'build'} className={graphView === 'build' ? 'active' : ''} onClick={() => setGraphView('build')}>
+        <Icon name="edit" size={13} /> Selbst aufbauen
+      </button>
+      <button role="radio" aria-checked={graphView === 'solution'} className={graphView === 'solution' ? 'active' : ''} onClick={() => setGraphView('solution')}>
+        <Icon name="eye" size={13} /> Lösung ansehen
+      </button>
+    </div>
+  );
+  if (graphView === 'build') {
+    return (
+      <div className="panel sg-panel">
+        {viewSwitch}
+        <BuildPanel />
+      </div>
+    );
+  }
   if (!graph || net.places.length === 0) {
     return (
       <div className="panel sg-panel">
@@ -111,6 +143,7 @@ export function StateGraphPanel({ active }: { active: boolean }) {
 
   return (
     <div className="panel sg-panel">
+      {viewSwitch}
       <div className="sg-head">
         <h3>
           {graph.kind === 'coverability' ? 'Überdeckungsgraph' : 'Erreichbarkeitsgraph'}
@@ -155,7 +188,7 @@ export function StateGraphPanel({ active }: { active: boolean }) {
   );
 }
 
-function GraphOptions({
+export function GraphOptions({
   net,
   format,
   setFormat,
@@ -209,9 +242,11 @@ interface CanvasProps {
   onPick: (i: number) => void;
   grid: GridResult | null;
   tall?: boolean;
+  /** zusätzliche CSS-Klasse je Zustand (z. B. „open“ beim Selbstaufbau) */
+  nodeClass?: (i: number) => string;
 }
 
-function GraphCanvas({ net, graph, format, currentIndex, tName, onPick, grid, tall }: CanvasProps) {
+export function GraphCanvas({ net, graph, format, currentIndex, tName, onPick, grid, tall, nodeClass }: CanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const contentRef = useRef<SVGGElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -293,10 +328,42 @@ function GraphCanvas({ net, graph, format, currentIndex, tName, onPick, grid, ta
   type Rect = { x: number; y: number; hw: number; hh: number };
   const taken: Rect[] = boxes.map((b) => ({ x: b.x, y: b.y, hw: b.hw, hh: b.hh - 2 }));
   const overlaps = (r: Rect) => taken.some((o) => Math.abs(o.x - r.x) < o.hw + r.hw && Math.abs(o.y - r.y) < o.hh + r.hh);
-  const labelRect = (x: number, y: number, text: string, anchor: 'middle' | 'end'): Rect => {
+  const labelRect = (x: number, y: number, text: string, anchor: 'middle' | 'end' | 'start'): Rect => {
     const w = measureText(text) + 6;
-    return { x: anchor === 'end' ? x - w / 2 : x, y, hw: w / 2, hh: 9 };
+    return { x: anchor === 'end' ? x - w / 2 : anchor === 'start' ? x + w / 2 : x, y, hw: w / 2, hh: 9 };
   };
+
+  // Schleifen auf die freieste Seite des Zustands legen: möglichst weit weg von
+  // ankommenden/abgehenden Kanten (und vom Startpfeil) und nicht in einen Nachbarn hinein.
+  const loopSide = new Map<number, LoopSide>();
+  for (const e of graph.edges) {
+    if (e.from !== e.to || loopSide.has(e.from)) continue;
+    const a = boxes[e.from];
+    const dirs = graph.edges
+      .filter((x) => x.from !== x.to && (x.from === e.from || x.to === e.from))
+      .map((x) => {
+        const o = boxes[x.from === e.from ? x.to : x.from];
+        const l = Math.hypot(o.x - a.x, o.y - a.y) || 1;
+        return [(o.x - a.x) / l, (o.y - a.y) / l];
+      });
+    if (e.from === 0) dirs.push([-Math.SQRT1_2, -Math.SQRT1_2]);
+    let best = LOOP_SIDES[0];
+    let bestScore = -Infinity;
+    for (const side of LOOP_SIDES) {
+      const reach = (side.v[0] !== 0 ? a.hw : a.hh) + 30;
+      let score = dirs.length ? Math.min(...dirs.map(([dx, dy]) => Math.acos(Math.max(-1, Math.min(1, dx * side.v[0] + dy * side.v[1]))))) : Math.PI;
+      const cx = a.x + side.v[0] * reach;
+      const cy = a.y + side.v[1] * reach;
+      if (boxes.some((o, k) => k !== e.from && Math.abs(o.x - cx) < o.hw + 30 && Math.abs(o.y - cy) < o.hh + 30)) score -= Math.PI / 2;
+      if (score > bestScore + 1e-6) {
+        best = side;
+        bestScore = score;
+      }
+    }
+    loopSide.set(e.from, best);
+    const base = best.v[0] !== 0 ? a.hw - 2 : a.hh - 4;
+    taken.push({ x: a.x + best.v[0] * (base + 22), y: a.y + best.v[1] * (base + 22), hw: 24, hh: 24 });
+  }
 
   const edges = graph.edges.map((e, i) => {
     const a = boxes[e.from];
@@ -304,17 +371,23 @@ function GraphCanvas({ net, graph, format, currentIndex, tName, onPick, grid, ta
     const label = e.transitions.map(tName).join(', ');
 
     if (e.from === e.to) {
-      // Schleife als Bogen über dem Zustand
-      const top = a.y - a.hh + 4;
-      const d = `M${a.x - 9},${top} C${a.x - 30},${top - 44} ${a.x + 30},${top - 44} ${a.x + 11},${top - 2}`;
-      const tip = { x: a.x + 9, y: top };
-      const arrow = `${tip.x},${tip.y} ${tip.x + 1},${tip.y - 9} ${tip.x + 7},${tip.y - 5}`;
-      taken.push(labelRect(a.x, top - 40, label, 'middle'));
+      // Schleife als Bogen auf der freiesten Seite (oben gezeichnet, dann gedreht)
+      const side = loopSide.get(e.from) ?? LOOP_SIDES[0];
+      const base = side.v[0] !== 0 ? a.hw - 2 : a.hh - 4;
+      const d = `M-9,${-base} C-30,${-base - 44} 30,${-base - 44} 11,${-base - 2}`;
+      const arrow = `9,${-base} 10,${-base - 9} 16,${-base - 5}`;
+      const anchor: 'middle' | 'start' | 'end' = side.v[0] > 0 ? 'start' : side.v[0] < 0 ? 'end' : 'middle';
+      const dist = side.v[0] !== 0 ? base + 44 : base + 40;
+      const lx = a.x + side.v[0] * dist;
+      const ly = a.y + side.v[1] * dist;
+      taken.push(labelRect(lx, ly, label, anchor));
       return (
         <g key={i} className="sg-edge">
-          <path d={d} />
-          <polygon points={arrow} />
-          <text x={a.x} y={top - 40} textAnchor="middle">
+          <g transform={`translate(${a.x},${a.y}) rotate(${side.ang})`}>
+            <path d={d} />
+            <polygon points={arrow} />
+          </g>
+          <text x={lx} y={ly} textAnchor={anchor}>
             {label}
           </text>
         </g>
@@ -361,11 +434,17 @@ function GraphCanvas({ net, graph, format, currentIndex, tName, onPick, grid, ta
     // Beschriftung: gerade waagerechte Kanten darüber, senkrechte links daneben, sonst seitlich – und ausweichen
     const horizontal = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const candidates: { p: Pt; anchor: 'middle' | 'end' }[] = [0.5, 0.36, 0.64, 0.26, 0.74].map((t) => {
+    const candidates: { p: Pt; anchor: 'middle' | 'end' | 'start' }[] = [0.5, 0.36, 0.64, 0.26, 0.74].map((t) => {
       const p = g.pointAt(t);
       if (bend === 0) return horizontal ? { p: { x: p.x, y: p.y - 11 }, anchor: 'middle' } : { p: { x: p.x - 8, y: p.y }, anchor: 'end' };
+      // Gebogene Kante: Beschriftung auf die Außenseite des Bogens. Zeigt diese Seite
+      // eher nach links/rechts, beginnt bzw. endet der Text dort – sonst ragt er bei
+      // kurzen Kantenpaaren über die Gegenkante.
       const s = Math.sign(bend);
-      return { p: { x: p.x + (-(b.y - a.y) / len) * 11 * s, y: p.y + ((b.x - a.x) / len) * 11 * s }, anchor: 'middle' };
+      const nx = (-(b.y - a.y) / len) * s;
+      const ny = ((b.x - a.x) / len) * s;
+      if (Math.abs(nx) >= Math.abs(ny)) return { p: { x: p.x + nx * 8, y: p.y + ny * 8 }, anchor: nx > 0 ? 'start' : 'end' };
+      return { p: { x: p.x + nx * 11, y: p.y + ny * 13 }, anchor: 'middle' };
     });
     const chosen = candidates.find((c) => !overlaps(labelRect(c.p.x, c.p.y, label, c.anchor))) ?? candidates[0];
     taken.push(labelRect(chosen.p.x, chosen.p.y, label, chosen.anchor));
@@ -444,7 +523,7 @@ function GraphCanvas({ net, graph, format, currentIndex, tName, onPick, grid, ta
           {edges}
           {graph.nodes.map((n, i) => {
             const b = boxes[i];
-            const cls = ['sg-node', format === 'multiset' ? 'ms' : '', n.deadlock ? 'dead' : '', i === currentIndex ? 'current' : ''].join(' ');
+            const cls = ['sg-node', format === 'multiset' ? 'ms' : '', n.deadlock ? 'dead' : '', i === currentIndex ? 'current' : '', nodeClass?.(i) ?? ''].join(' ');
             return (
               <g key={i} className={cls} transform={`translate(${b.x},${b.y})`} onClick={() => onPick(i)}>
                 <title>

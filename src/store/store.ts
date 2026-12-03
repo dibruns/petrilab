@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { EXAMPLES, buildExample } from '../model/examples';
+import type { BuildState } from '../model/graphBuilder';
 import { uid } from '../model/ids';
 import * as ops from '../model/netOps';
 import { isValidIdentifier, type ParsedNet } from '../model/parser';
@@ -30,6 +31,11 @@ export interface Toast {
 
 export type InspectorTab = 'element' | 'analysis';
 
+export type GraphView = 'solution' | 'build';
+
+/** Hauptfläche geteilt: links das Netz, rechts der selbst aufgebaute Graph. */
+export const selectSplit = (s: { sideView: SideView; graphView: GraphView }) => s.sideView === 'graph' && s.graphView === 'build';
+
 /** Ansichten der rechten Spalte (Werkbank). */
 export type SideView = 'netz' | 'rechnen' | 'graph' | 'invarianten';
 export const SIDE_VIEWS: SideView[] = ['netz', 'rechnen', 'graph', 'invarianten'];
@@ -54,6 +60,10 @@ interface StoreState {
   focusRequest: { field: 'name' | 'weight' | 'tokens'; nonce: number } | null;
   inspectorTab: InspectorTab;
   sideView: SideView;
+  /** Reiter „Graph“: Lösung ansehen oder selbst aufbauen (teilt dann die Hauptfläche) */
+  graphView: GraphView;
+  /** angefangener Aufbau eines Erreichbarkeits-/Überdeckungsgraphen */
+  build: BuildState | null;
   fitNonce: number;
   toasts: Toast[];
   saveFailed: boolean;
@@ -85,6 +95,8 @@ interface StoreActions {
   select: (sel: Selection | null, opts?: { focus?: 'name' | 'weight' | 'tokens' }) => void;
   setInspectorTab: (tab: InspectorTab) => void;
   setSideView: (view: SideView) => void;
+  setGraphView: (view: GraphView) => void;
+  setBuild: (build: BuildState | null) => void;
   requestFit: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   toast: (text: string, kind?: Toast['kind']) => void;
@@ -151,6 +163,8 @@ export const useStore = create<Store>()((set, get) => {
     focusRequest: null,
     inspectorTab: 'element',
     sideView: viewFromHash(),
+    graphView: 'build',
+    build: null,
     fitNonce: 0,
     toasts: [],
     saveFailed: false,
@@ -273,6 +287,8 @@ export const useStore = create<Store>()((set, get) => {
         focusRequest: opts?.focus ? { field: opts.focus, nonce: (s.focusRequest?.nonce ?? 0) + 1 } : s.focusRequest,
       })),
     setInspectorTab: (inspectorTab) => set({ inspectorTab }),
+    setGraphView: (graphView) => set({ graphView }),
+    setBuild: (build) => set({ build }),
     setSideView: (sideView) => {
       set({ sideView });
       // Adresse mitführen (ohne neuen Verlaufseintrag), funktioniert auch über file://

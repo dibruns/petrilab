@@ -41,7 +41,7 @@ const LEVEL_TITLE: Record<TransitionLevel, string> = {
   dead: 'Kann in keiner erreichbaren Markierung schalten.',
   quasi: 'Kann schalten, aber es gibt eine erreichbare Markierung, ab der sie nie wieder schalten kann.',
   live: 'Kann von jeder erreichbaren Markierung aus wieder schalten.',
-  fires: 'Kann mindestens einmal schalten (mehr lässt sich bei unendlichem Erreichbarkeitsgraphen nicht entscheiden).',
+  fires: 'Kann mindestens einmal schalten. Ob sie lebendig ist, lässt sich am Überdeckungsgraphen nicht ablesen.',
   unknown: 'Nicht entschieden (Zustandsraum zu groß).',
 };
 

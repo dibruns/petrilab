@@ -28,6 +28,17 @@ function Block({ x, y }: { x: number; y: number }) {
 
 export const Tokens = memo(function Tokens({ n }: { n: number }) {
   if (n <= 0) return null;
+  if (!Number.isFinite(n)) {
+    // ω: beliebig viele Marken (Überdeckungsgraph)
+    return (
+      <>
+        <Block x={-9} y={0} />
+        <text className="token-count" x={-2} y={1}>
+          ω
+        </text>
+      </>
+    );
+  }
   if (n <= 6) return <>{LAYOUTS[n].map(([x, y], i) => <Block key={i} x={x} y={y} />)}</>;
   return (
     <>

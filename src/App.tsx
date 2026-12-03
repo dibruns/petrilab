@@ -7,9 +7,10 @@ import { SideBar } from './components/SideBar';
 import { SimBar } from './components/SimBar';
 import { Toasts } from './components/Toasts';
 import { Toolbar } from './components/Toolbar';
+import { BuildGraphStage, FrozenBadge, useFrozenMarking } from './components/GraphBuilder';
 import { findNode } from './model/netOps';
 import { enabledTransitions } from './model/semantics';
-import { useStore } from './store/store';
+import { selectSplit, useStore } from './store/store';
 
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -21,6 +22,8 @@ function useKeyboardShortcuts(openHelp: () => void) {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || document.querySelector('dialog[open]')) return;
       const s = useStore.getState();
+      // Beim Aufbau eines Zustandsgraphen ist das Netz nur zum Ansehen da
+      if (selectSplit(s)) return;
       const net = s.nets[s.activeId];
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
@@ -148,6 +151,8 @@ export function App() {
   const libraryOpen = useStore((s) => s.settings.libraryOpen);
   const mode = useStore((s) => s.mode);
   const sidebarWidth = useStore((s) => s.settings.sidebarWidth);
+  const split = useStore(selectSplit);
+  const frozen = useFrozenMarking();
   useTheme();
   useKeyboardShortcuts(() => setHelp(true));
 
@@ -156,11 +161,19 @@ export function App() {
       <Header onHelp={() => setHelp(true)} />
       <div className="workspace">
         {libraryOpen && <Library />}
-        <main className="stage">
-          <Canvas>
-            <Toolbar />
-            {mode === 'simulate' && <SimBar />}
-          </Canvas>
+        <main className={`stage ${split ? 'stage-split' : ''}`}>
+          <div className="stage-pane">
+            <Canvas frozen={split ? frozen : undefined}>
+              {!split && <Toolbar />}
+              {split && <FrozenBadge />}
+              {!split && mode === 'simulate' && <SimBar />}
+            </Canvas>
+          </div>
+          {split && (
+            <div className="stage-pane stage-graph">
+              <BuildGraphStage />
+            </div>
+          )}
         </main>
         <SideBar />
       </div>

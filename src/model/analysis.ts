@@ -617,7 +617,7 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
       ? { status: 'no', summary: 'Es gibt eine erreichbare Verklemmung.', witness: witness(c, rg, dl[0]) }
       : {
           status: 'unknown',
-          summary: `Unter den ersten ${rg.nodes.length} erreichbaren Markierungen gibt es keine Verklemmung – unendlich viele Markierungen lassen sich so aber nicht vollständig prüfen.`,
+          summary: `Unter den ersten ${rg.nodes.length} erreichbaren Markierungen gibt es keine Verklemmung. Der Erreichbarkeitsgraph ist aber unendlich, und der Überdeckungsgraph reicht für diese Frage nicht aus – PetriLab entscheidet sie hier deshalb nicht.`,
         };
 
     const transitions: TransitionInfo[] = c.transIds.map((id, t) => ({ id, level: fired.has(t) ? 'fires' : 'dead' }));
@@ -636,13 +636,13 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
         witness: { ...witness(c, rg, dl[0]), missing: [...c.transIds] },
       };
     } else {
-      live = { status: 'unknown', summary: 'Der Erreichbarkeitsgraph ist unendlich – Lebendigkeit lässt sich so nicht vollständig prüfen.' };
+      live = { status: 'unknown', summary: 'Der Erreichbarkeitsgraph ist unendlich. Am Überdeckungsgraphen lässt sich Lebendigkeit nicht ablesen, weil ω viele Markierungen zusammenfasst – PetriLab entscheidet sie hier deshalb nicht.' };
     }
     const nonInitialDeadlock = dl.find((i) => i !== 0);
     const reversible: PropertyResult =
       nonInitialDeadlock !== undefined
         ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m0.', witness: witness(c, rg, nonInitialDeadlock) }
-        : { status: 'unknown', summary: 'Der Erreichbarkeitsgraph ist unendlich – Reversibilität lässt sich so nicht vollständig prüfen.' };
+        : { status: 'unknown', summary: 'Der Erreichbarkeitsgraph ist unendlich. Am Überdeckungsgraphen lässt sich Reversibilität nicht ablesen, weil ω viele Markierungen zusammenfasst – PetriLab entscheidet sie hier deshalb nicht.' };
 
     return {
       graphKind: 'coverability',
