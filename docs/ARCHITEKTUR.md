@@ -27,8 +27,10 @@ src/model/        Fachlogik ohne UI: reine Funktionen, unveränderliche Datenstr
   examples.ts       Beispielnetze für die Bibliothek
 src/canvas/       Zeichenfläche (SVG), Feder-Layout, Geometrie, Beschriftung, Layout für Zustandsgraphen
 src/components/   React-Komponenten: Header, Bibliothek, Werkbank-Ansichten, Inspektor, Dialoge
-src/store/        store.ts (zustand: Netze, Undo/Redo, Modus, Simulation, Routing), persistence.ts
-src/lib/          Download, Zwischenablage, SVG/PNG-Export
+src/store/        store.ts (zustand: Netze, Undo/Redo, Modus, Simulation, Routing), persistence.ts,
+                  Abgleich zwischen Tabs über das storage-Ereignis (siehe ENTSCHEIDUNGEN.md)
+src/lib/          Download, Zwischenablage, SVG/PNG-Export, notices.ts (zerlegt THIRD_PARTY_NOTICES.md
+                  für den Hilfe-Dialog)
 src/styles/       globale Styles und Schriften
 ```
 
@@ -59,3 +61,5 @@ npm run build:single # Typprüfung + Einzeldatei nach dist-single/
 - Neue Fachlogik gehört nach `src/model/` und bekommt Tests in einer `*.test.ts` daneben.
 - Vor einem Commit: `npm test` und `npm run build` müssen fehlerfrei durchlaufen.
 - Gespeicherte Netze liegen im Browser unter dem localStorage-Schlüssel `petrilab:v1`.
+- Bei neuen oder aktualisierten Laufzeit-Abhängigkeiten `THIRD_PARTY_NOTICES.md` aktualisieren: Paket, Version,
+  Lizenz und unveränderter Lizenztext je Abhängigkeit, die in der gebauten App landet.

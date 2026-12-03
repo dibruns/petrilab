@@ -86,13 +86,16 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
           </p>
           <h3>Speicherung</h3>
           <p>
-            Alle Netze werden automatisch im <strong>localStorage dieses Browsers</strong> gespeichert. Für Backups oder zum Weitergeben
-            nutze den JSON-Export.
+            Alle Netze werden automatisch in diesem Browser gespeichert. Das ist bequem, aber keine sichere Ablage: Beim Löschen der
+            Website-Daten oder in einem privaten Fenster können sie verloren gehen. Sichere wichtige Netze regelmäßig mit „Alle
+            exportieren“. Bearbeite möglichst nur in einem Tab, sonst können Änderungen verloren gehen.
           </p>
           {isLocalFile && (
             <p className="banner banner-warn">
-              Du nutzt PetriLab als lokale Datei. Je nach Browser hängen die gespeicherten Netze an genau dieser Datei. Bevor du sie
-              verschiebst oder durch eine neue Version ersetzt: „Alle exportieren“ in der Bibliothek, danach wieder importieren.
+              Du nutzt PetriLab als lokale Datei. In Firefox hängen die gespeicherten Netze am Dateipfad: Nach dem Umbenennen oder
+              Verschieben der Datei ist die Bibliothek leer, die Netze sind unter dem alten Pfad aber noch da. Exportiere deshalb vorher
+              mit „Alle exportieren“ und importiere danach. Ersetzt du die Datei am selben Ort durch eine neue Version, bleiben die Netze
+              erhalten.
             </p>
           )}
           <h3>Lizenzen</h3>

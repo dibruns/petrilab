@@ -139,6 +139,22 @@ export function exportPayload(nets: PetriNet[]) {
   return JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: new Date().toISOString(), nets }, null, 2);
 }
 
+/** Liest einen gespeicherten Stand aus seinem JSON-Text; null bei leerem oder ungültigem Text. */
+export function parseState(text: string | null): PersistedState | null {
+  if (!text) return null;
+  try {
+    const data = JSON.parse(text);
+    if (!isObj(data) || !Array.isArray(data.nets)) return null;
+    const nets = data.nets.map(normalizeNet).filter((n): n is PetriNet => n !== null);
+    if (nets.length === 0) return null;
+    const settings = { ...DEFAULT_SETTINGS, ...(isObj(data.settings) ? data.settings : {}) } as Settings;
+    const activeId = nets.some((n) => n.id === data.activeId) ? String(data.activeId) : nets[0].id;
+    return { version: 1, nets, activeId, settings };
+  } catch {
+    return null;
+  }
+}
+
 export function loadState(): PersistedState | null {
   let text: string | null = null;
   try {
@@ -148,14 +164,13 @@ export function loadState(): PersistedState | null {
     return null;
   }
   if (!text) return null;
+  const state = parseState(text);
+  if (state) return state;
   try {
+    // Gültiges Format, nur ohne brauchbare Netze: nichts zu sichern
     const data = JSON.parse(text);
-    if (!isObj(data) || !Array.isArray(data.nets)) throw new Error('Ungültiges Format');
-    const nets = data.nets.map(normalizeNet).filter((n): n is PetriNet => n !== null);
-    if (nets.length === 0) return null;
-    const settings = { ...DEFAULT_SETTINGS, ...(isObj(data.settings) ? data.settings : {}) } as Settings;
-    const activeId = nets.some((n) => n.id === data.activeId) ? String(data.activeId) : nets[0].id;
-    return { version: 1, nets, activeId, settings };
+    if (isObj(data) && Array.isArray(data.nets)) return null;
+    throw new Error('Ungültiges Format');
   } catch {
     // Beschädigte Daten nicht stillschweigend verwerfen: Sicherung anlegen.
     try {

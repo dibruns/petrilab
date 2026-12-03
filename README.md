@@ -8,10 +8,22 @@ Petrinetze lernen und Aufgaben dazu üben wollen. Die App läuft vollständig im
 ## Nutzen
 
 1. Die neueste `petrilab.html` unter **Releases** herunterladen.
-2. Per Doppelklick im Browser öffnen. Eine Internetverbindung ist nicht nötig.
+2. Per Doppelklick im Browser öffnen, am besten in Edge, Brave oder einem anderen Chromium-basierten Browser.
+   Firefox funktioniert ebenfalls. Eine Internetverbindung ist nicht nötig.
 
-Die Netze werden im Browser gespeichert. Vor dem Wechsel auf eine neue Version am besten über "Alle exportieren"
-sichern und danach wieder importieren.
+### Speichern
+
+Netze werden automatisch im Browser gespeichert. Das ist bequem, aber keine sichere Ablage: Beim Löschen der
+Website-Daten oder beim Beenden einer privaten Browsersitzung können die gespeicherten Netze verloren gehen. Auch das
+Verschieben oder Umbenennen der HTML-Datei kann je nach Browser dazu führen, dass die bisherigen Netze nicht mehr
+verfügbar sind. In Firefox erscheint danach eine leere Bibliothek. Die alten Netze sind nicht gelöscht, aber nur unter
+dem alten Dateipfad erreichbar.
+
+Sichere wichtige Netze deshalb regelmäßig per JSON-Export ("Alle exportieren" oder einzeln je Netz) und lade sie bei
+Bedarf über "Importieren" wieder.
+
+Die gleichzeitige Bearbeitung in mehreren Tabs wird nicht zuverlässig unterstützt. Dabei können Änderungen verloren
+gehen. Verwende zum Bearbeiten möglichst nur einen Tab.
 
 ## Was PetriLab kann
 
@@ -19,7 +31,7 @@ sichern und danach wieder importieren.
 - **Simulieren:** Aktivierte Transitionen schalten per Klick. Der Inspektor erklärt, warum eine Transition *nicht*
   aktiviert ist.
 - **Analysieren:** zusammenhängend, stark zusammenhängend, free-choice, beschränkt, terminiert, verklemmungsfrei,
-  lebendig. Jede Aussage kommt mit einem Beleg, der sich im Simulator nachspielen lässt.
+  lebendig. Jede Aussage kommt mit einer Begründung. Gegenbeispiele lassen sich im Simulator nachspielen.
 - **Workflownetze:** Erkennung mit Begründung und Prüfung auf Soundness auf zwei Wegen.
 - **Rechnen üben:** Schaltfolgen, Schritte und Schrittfolgen prüfen, kleinste aktivierende Markierung bestimmen. Erst
   die eigene Antwort eingeben, dann prüfen lassen. Der Rechenweg erscheint auf Knopfdruck.
@@ -70,6 +82,8 @@ npm run build:single   # Einzeldatei nach dist-single/petrilab.html
 ```
 
 Aufbau des Codes und Entwicklungsablauf: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md)
+
+Architekturentscheidung zur Speicherung bei mehreren Tabs: [docs/ENTSCHEIDUNGEN.md](docs/ENTSCHEIDUNGEN.md)
 
 ## Grenzen
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Canvas } from './canvas/Canvas';
 import { Header } from './components/Header';
 import { HelpDialog } from './components/HelpDialog';
+import { SaveFailedBanner } from './components/SaveFailedBanner';
 import { Library } from './components/Library';
 import { SideBar } from './components/SideBar';
 import { SimBar } from './components/SimBar';
@@ -160,6 +161,9 @@ export function App() {
   return (
     <div className={`app ${libraryOpen ? 'with-library' : ''}`} style={{ '--sidebar-w': `${sidebarWidth}px` } as React.CSSProperties}>
       <Header onHelp={() => setHelp(true)} />
+      <div className="app-alerts">
+        <SaveFailedBanner />
+      </div>
       <div className="workspace">
         {libraryOpen && <Library />}
         <main className={`stage ${split ? 'stage-split' : ''} ${split && buildWide ? 'stage-wide' : ''}`}>

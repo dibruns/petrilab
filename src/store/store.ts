@@ -6,7 +6,7 @@ import * as ops from '../model/netOps';
 import { isValidIdentifier, type ParsedNet } from '../model/parser';
 import { fire as fireT, fireSequence, initialMarking, isEnabled } from '../model/semantics';
 import type { Marking, Mode, PetriNet, Selection, Tool } from '../model/types';
-import { DEFAULT_SETTINGS, loadState, saveState, type Settings } from './persistence';
+import { DEFAULT_SETTINGS, loadState, parseState, saveState, STORAGE_KEY, type Settings } from './persistence';
 
 const HISTORY_LIMIT = 100;
 
@@ -440,20 +440,78 @@ export const useActiveNet = () => useStore((s) => s.nets[s.activeId]);
 
 /* Persistenz: entprellt speichern, sobald sich Netze oder Einstellungen ändern. */
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** Während ein Stand aus einem anderen Tab übernommen wird, nicht speichern (sonst Ping-Pong zwischen Tabs). */
+let applyingExternal = false;
+/** Zeitpunkt des letzten Hinweises „in einem anderen Tab geändert“ – bei laufender Arbeit im anderen Tab nicht bei jedem Speichern melden */
+let lastExternalToast = -Infinity;
 useStore.subscribe((state, prev) => {
+  if (applyingExternal) return;
   if (state.nets === prev.nets && state.order === prev.order && state.activeId === prev.activeId && state.settings === prev.settings) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveTimer = undefined;
-    const s = useStore.getState();
-    const ok = saveState({ version: 1, nets: s.order.map((id) => s.nets[id]).filter(Boolean), activeId: s.activeId, settings: s.settings });
-    if (ok === !s.saveFailed) return;
-    useStore.setState({ saveFailed: !ok });
-    if (!ok) s.toast('Speichern im Browser fehlgeschlagen (Speicher voll oder blockiert). Exportiere deine Netze als JSON.', 'error');
+    saveNow();
   }, 300);
 });
 
+/**
+ * Speichert sofort und merkt sich das Ergebnis in `saveFailed`. Solange das Speichern
+ * fehlschlägt, zeigt die App einen dauerhaften Hinweis (SaveFailedBanner); jede weitere
+ * Änderung versucht es erneut.
+ */
+export function saveNow(): boolean {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  const s = useStore.getState();
+  const ok = saveState({ version: 1, nets: s.order.map((id) => s.nets[id]).filter(Boolean), activeId: s.activeId, settings: s.settings });
+  if (ok === s.saveFailed) useStore.setState({ saveFailed: !ok });
+  return ok;
+}
+
+/**
+ * Übernimmt einen Stand, den ein anderer Tab gespeichert hat (storage-Ereignis):
+ * nets, order und settings werden ersetzt, das aktive Netz bleibt, falls es noch
+ * existiert. Bezieht sich etwas nur auf den alten Stand des aktiven Netzes (Undo,
+ * Simulation, Auswahl, Graph-Aufbau), wird es zurückgesetzt. Löst selbst kein
+ * Speichern aus. Liefert false, wenn der Text kein gültiger Stand ist.
+ */
+export function applyExternalState(text: string | null): boolean {
+  const loaded = parseState(text);
+  if (!loaded) return false;
+  const s = useStore.getState();
+  const nets = Object.fromEntries(loaded.nets.map((n) => [n.id, n]));
+  const kept = nets[s.activeId] ? s.activeId : loaded.nets[0].id;
+  const activeNet = nets[kept];
+  const oldActive = s.nets[kept];
+  const activeChanged = kept !== s.activeId || !oldActive || JSON.stringify(oldActive) !== JSON.stringify(activeNet);
+  // Ein noch nicht gespeicherter eigener Stand ist jetzt veraltet und darf den neuen nicht überschreiben
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  applyingExternal = true;
+  try {
+    useStore.setState({
+      nets,
+      order: loaded.nets.map((n) => n.id),
+      settings: loaded.settings,
+      activeId: kept,
+      build: s.build && nets[s.build.netId] ? s.build : null,
+      ...(activeChanged
+        ? { past: [], future: [], selection: null, mode: 'edit' as const, tool: 'select' as const, sim: emptySim(activeNet), fitNonce: s.fitNonce + 1 }
+        : {}),
+    });
+  } finally {
+    applyingExternal = false;
+  }
+  const now = Date.now();
+  if (now - lastExternalToast > 5000) useStore.getState().toast('Netze wurden in einem anderen Tab geändert und übernommen.');
+  lastExternalToast = now;
+  return true;
+}
+
 if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) applyExternalState(e.newValue);
+  });
   window.addEventListener('beforeunload', () => {
     if (saveTimer === undefined) return; // nichts ausstehend
     clearTimeout(saveTimer);
