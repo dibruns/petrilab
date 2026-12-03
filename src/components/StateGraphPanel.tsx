@@ -229,6 +229,11 @@ export function GraphOptions({
         </button>
       </div>
       {format === 'vector' && <span className="muted small">({net.places.map((p) => p.name).join(', ')})</span>}
+      {!gridAvailable && (
+        <span className="muted small" title="Bei einer Raster-Anordnung kämen hier zwei Zustände auf dasselbe Feld.">
+          Kein Raster möglich, deshalb Ebenen.
+        </span>
+      )}
     </div>
   );
 }

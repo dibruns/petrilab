@@ -64,6 +64,8 @@ interface StoreState {
   graphView: GraphView;
   /** angefangener Aufbau eines Erreichbarkeits-/Überdeckungsgraphen */
   build: BuildState | null;
+  /** Großansicht beim Selbstaufbau: Netz ausgeblendet, Graph über die ganze Hauptfläche */
+  buildWide: boolean;
   fitNonce: number;
   toasts: Toast[];
   saveFailed: boolean;
@@ -97,6 +99,7 @@ interface StoreActions {
   setSideView: (view: SideView) => void;
   setGraphView: (view: GraphView) => void;
   setBuild: (build: BuildState | null) => void;
+  setBuildWide: (wide: boolean) => void;
   requestFit: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   toast: (text: string, kind?: Toast['kind']) => void;
@@ -167,6 +170,7 @@ export const useStore = create<Store>()((set, get) => {
     sideView: viewFromHash(),
     graphView: 'build',
     build: null,
+    buildWide: false,
     fitNonce: 0,
     toasts: [],
     saveFailed: false,
@@ -291,6 +295,7 @@ export const useStore = create<Store>()((set, get) => {
     setInspectorTab: (inspectorTab) => set({ inspectorTab }),
     setGraphView: (graphView) => set({ graphView }),
     setBuild: (build) => set({ build }),
+    setBuildWide: (buildWide) => set({ buildWide }),
     setSideView: (sideView) => {
       set({ sideView });
       // Adresse mitführen (ohne neuen Verlaufseintrag), funktioniert auch über file://

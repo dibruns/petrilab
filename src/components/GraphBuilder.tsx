@@ -113,6 +113,8 @@ export function BuildGraphStage() {
   const toast = useStore((s) => s.toast);
   const [format, setFormat] = useState<Format>('vector');
   const [arrangement, setArrangement] = useState<Arrangement | null>(null);
+  const wide = useStore((s) => s.buildWide);
+  const setBuildWide = useStore((s) => s.setBuildWide);
 
   const graph = useMemo(() => (build ? toStateGraph(net, build) : null), [build, net]);
   const grid = useMemo(() => (graph ? gridLayout(graph, deltasOf(net), net.transitions.map((t) => t.id)) : null), [graph]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -124,7 +126,8 @@ export function BuildGraphStage() {
       </div>
     );
   }
-  const effective: Arrangement = arrangement === 'grid' && grid ? 'grid' : arrangement === 'layers' ? 'layers' : grid && grid.quality >= 0.6 ? 'grid' : 'layers';
+  // Automatisch: Raster, solange es eine überschneidungsfreie Anordnung gibt (nicht nach Qualität – sonst springt die Anordnung beim Aufbau hin und her)
+  const effective: Arrangement = arrangement === 'layers' ? 'layers' : grid ? 'grid' : 'layers';
   const tName = (id: string) => net.transitions.find((t) => t.id === id)?.name ?? '?';
   const onPick = (i: number) => {
     if (build.nodes[i].expanded) toast(`${mName(i)} ist schon untersucht.`);
@@ -135,6 +138,13 @@ export function BuildGraphStage() {
     <div className="build-stage">
       <div className="build-stage-head">
         <strong>Dein {KIND_LABEL[build.kind]}</strong>
+        <button
+          className="btn btn-small"
+          onClick={() => setBuildWide(!wide)}
+          title={wide ? 'Netz wieder links neben dem Graphen zeigen' : 'Netz ausblenden, Graph über die ganze Fläche'}
+        >
+          <Icon name={wide ? 'sidebar' : 'fit'} size={14} /> {wide ? 'Netz zeigen' : 'Großansicht'}
+        </button>
         <GraphOptions net={net} format={format} setFormat={setFormat} arrangement={effective} setArrangement={setArrangement} gridAvailable={!!grid} />
       </div>
       <GraphCanvas

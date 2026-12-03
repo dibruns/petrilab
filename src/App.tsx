@@ -152,6 +152,7 @@ export function App() {
   const mode = useStore((s) => s.mode);
   const sidebarWidth = useStore((s) => s.settings.sidebarWidth);
   const split = useStore(selectSplit);
+  const buildWide = useStore((s) => s.buildWide);
   const frozen = useFrozenMarking();
   useTheme();
   useKeyboardShortcuts(() => setHelp(true));
@@ -161,7 +162,7 @@ export function App() {
       <Header onHelp={() => setHelp(true)} />
       <div className="workspace">
         {libraryOpen && <Library />}
-        <main className={`stage ${split ? 'stage-split' : ''}`}>
+        <main className={`stage ${split ? 'stage-split' : ''} ${split && buildWide ? 'stage-wide' : ''}`}>
           <div className="stage-pane">
             <Canvas frozen={split ? frozen : undefined}>
               {!split && <Toolbar />}
