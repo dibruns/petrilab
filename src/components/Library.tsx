@@ -23,9 +23,10 @@ export function Library() {
   const nets = useStore((s) => s.nets);
   const order = useStore((s) => s.order);
   const activeId = useStore((s) => s.activeId);
-  const { newNet, openNet, duplicateNet, deleteNet, renameNet, openExample, importNets, toast } = useStore.getState();
+  const { newNet, openNet, duplicateNet, deleteNet, deleteAllNets, renameNet, openExample, importNets, toast } = useStore.getState();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<PetriNet | null>(null);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const onImport = async (file: File) => {
@@ -43,9 +44,19 @@ export function Library() {
       <section className="lib-section lib-own">
         <div className="section-head">
           <h2 className="pixel-heading">Meine Netze</h2>
-          <button className="btn btn-small" onClick={newNet} title="Neues leeres Netz">
-            <Icon name="plus" size={14} /> Neu
-          </button>
+          <div className="head-actions">
+            <button
+              className="icon-btn icon-btn-small danger"
+              title="Alle Netze löschen"
+              aria-label="Alle Netze löschen"
+              onClick={() => setConfirmDeleteAll(true)}
+            >
+              <Icon name="trash" size={14} />
+            </button>
+            <button className="btn btn-small" onClick={newNet} title="Neues leeres Netz">
+              <Icon name="plus" size={14} /> Neu
+            </button>
+          </div>
         </div>
         <ul className="net-list">
           {order.map((id) => {
@@ -142,6 +153,24 @@ export function Library() {
         </button>
       </footer>
 
+      {confirmDeleteAll && (
+        <ConfirmDialog
+          title="Alle Netze löschen?"
+          message={
+            <>
+              {order.length === 1 ? 'Dein Netz wird' : `Alle ${order.length} Netze werden`} endgültig aus dem Browser-Speicher entfernt. Danach ist
+              nur ein leeres neues Netz da. Sichere sie vorher mit „Alle exportieren“, wenn du sie behalten willst.
+            </>
+          }
+          confirmLabel="Alle löschen"
+          danger
+          onConfirm={() => {
+            deleteAllNets();
+            toast('Alle Netze gelöscht.');
+          }}
+          onClose={() => setConfirmDeleteAll(false)}
+        />
+      )}
       {confirmDelete && (
         <ConfirmDialog
           title="Netz löschen?"

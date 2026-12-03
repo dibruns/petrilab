@@ -76,4 +76,6 @@ Aufbau des Codes und Entwicklungsablauf: [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.
 - Bei unbeschränkten Netzen arbeitet PetriLab mit dem Überdeckungsgraphen. An ihm lassen sich Lebendigkeit,
   Reversibilität und Verklemmungsfreiheit nicht ablesen, weil ω viele verschiedene Markierungen zusammenfasst.
   Grundsätzlich sind diese Eigenschaften zwar entscheidbar, die Verfahren dafür sind aber sehr aufwendig und in
-  PetriLab nicht umgesetzt. PetriLab meldet dann "unbekannt", sofern es kein Gegenbeispiel findet.
+  PetriLab nicht umgesetzt. Gegenbeispiele findet PetriLab trotzdem oft: Für erreichbare Markierungen baut es einen
+  Überdeckungsgraphen ab dort auf und prüft, ob eine Transition nie wieder schalten kann oder m₀ nicht mehr
+  erreichbar ist. Findet es keinen solchen Beleg, meldet es "unbekannt".

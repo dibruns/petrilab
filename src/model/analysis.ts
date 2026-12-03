@@ -301,6 +301,9 @@ function witness(c: Compiled, g: Graph, node: number, loop?: number[]): Witness 
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** „A“, „A und B“, „A, B und C“ */
+const listNames = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} und ${xs[xs.length - 1]}`);
+
 const markingRecord = (c: Compiled, m: Vec): Record<string, number> => Object.fromEntries(c.placeIds.map((id, p) => [id, m[p]]));
 
 /**
@@ -553,6 +556,59 @@ function analyzeWorkflow(c: Compiled, net: PetriNet, limit: number, mainGraph: G
 /* Hauptanalyse                                                         */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Sucht bei unbeschränkten Netzen echte Gegenbelege für Lebendigkeit und
+ * Reversibilität. Geprüft werden erreichbare Markierungen m (kürzeste Wege zuerst):
+ *
+ *  - Ob t ab m jemals wieder schalten kann, ist eine Überdeckbarkeitsfrage (•t
+ *    überdeckbar ab m). Die beantwortet ein Überdeckungsgraph ab m exakt: t schaltet
+ *    dort genau dann irgendwo, wenn •t ab m überdeckbar ist. Schaltet t dort nie,
+ *    ist t ab m tot – das Netz ist nicht lebendig.
+ *  - Lässt sich m₀ ab m nicht einmal überdecken, ist m₀ von dort auch nicht
+ *    erreichbar – das Netz ist nicht reversibel.
+ *  - Nimmt keine Transition Marken von einer Stelle p weg und liegen in m mehr
+ *    Marken auf p als in m₀, ist m₀ von m aus ebenfalls nie erreichbar.
+ *
+ * Monotonie spart Arbeit: Kann t ab m schalten bzw. ist m₀ ab m überdeckbar, gilt das
+ * auch ab jeder größeren Markierung m′ ≥ m. Solche m′ werden übersprungen (m₀ selbst
+ * zählt schon als geprüft). Die Suche ist durch ein Arbeitsbudget begrenzt; was sie
+ * nicht findet, bleibt offen.
+ */
+function probeUnbounded(c: Compiled, rg: Graph, m0: Vec, fired: Set<number>) {
+  const P = c.placeIds.length;
+  const T = c.transIds.length;
+  const PROBE_NODES = 300;
+  const PROBE_LIMIT = 1000;
+  let budget = 20000;
+  const probed: Vec[] = [m0];
+  const geq = (a: Vec, b: Vec) => a.every((v, p) => v >= b[p]);
+  const deadFrom = new Map<number, number>();
+  let irreversible: { node: number; kind: 'place'; place: number } | { node: number; kind: 'cover' } | null = null;
+  // Stellen, deren Markenzahl keine Transition je verringert
+  const neverDecrease = [...Array(P).keys()].filter((p) => c.transIds.every((_, t) => c.post[t][p] - c.pre[t][p] >= 0));
+
+  for (let i = 1; i < Math.min(rg.nodes.length, PROBE_NODES); i++) {
+    const m = rg.nodes[i];
+    if (!irreversible) {
+      const p = neverDecrease.find((q) => m[q] > m0[q]);
+      if (p !== undefined) irreversible = { node: i, kind: 'place', place: p };
+    }
+    const open = [...Array(T).keys()].some((t) => fired.has(t) && !deadFrom.has(t));
+    if (!open && irreversible) break;
+    if (budget <= 0) break;
+    if (probed.some((q) => geq(m, q))) continue;
+    probed.push(m);
+    const g2 = buildGraph(c, m, PROBE_LIMIT, true);
+    budget -= g2.nodes.length;
+    if (g2.limitReached) continue;
+    const can = new Set<number>();
+    g2.succ.forEach((list) => list.forEach(([t]) => can.add(t)));
+    for (let t = 0; t < T; t++) if (fired.has(t) && !can.has(t) && !deadFrom.has(t)) deadFrom.set(t, i);
+    if (!irreversible && !g2.nodes.some((n) => n.every((v, p) => v >= m0[p]))) irreversible = { node: i, kind: 'cover' };
+  }
+  return { deadFrom, irreversible };
+}
+
 export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisResult {
   const c = compile(net);
   const m0 = net.places.map((p) => p.tokens);
@@ -620,7 +676,13 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
           summary: `Unter den ersten ${rg.nodes.length} erreichbaren Markierungen gibt es keine Verklemmung. Der Erreichbarkeitsgraph ist aber unendlich, und der Überdeckungsgraph reicht für diese Frage nicht aus – PetriLab entscheidet sie hier deshalb nicht.`,
         };
 
-    const transitions: TransitionInfo[] = c.transIds.map((id, t) => ({ id, level: fired.has(t) ? 'fires' : 'dead' }));
+    const probe = probeUnbounded(c, rg, m0, fired);
+    const transitions: TransitionInfo[] = c.transIds.map((id, t) => {
+      if (!fired.has(t)) return { id, level: 'dead' };
+      const at = probe.deadFrom.get(t);
+      if (at !== undefined) return { id, level: 'quasi', witness: { ...witness(c, rg, at), missing: [id] } };
+      return { id, level: 'fires' };
+    });
     const dead = transitions.filter((t) => t.level === 'dead');
     let live: PropertyResult;
     if (dead.length) {
@@ -635,14 +697,41 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
         summary: 'Nicht lebendig: Ab einer erreichbaren Verklemmung gibt es nur noch die leere Schaltfolge.',
         witness: { ...witness(c, rg, dl[0]), missing: [...c.transIds] },
       };
+    } else if (probe.deadFrom.size) {
+      const at = Math.min(...probe.deadFrom.values());
+      const missing = c.transIds.filter((_, t) => probe.deadFrom.get(t) === at);
+      live = {
+        status: 'no',
+        summary: `Nicht lebendig: Ab einer erreichbaren Markierung ${missing.length === 1 ? 'kann' : 'können'} ${listNames(missing.map((id) => names.get(id) ?? '?'))} nie wieder schalten. Das zeigt der Überdeckungsgraph ab dieser Markierung: Dort ist ${missing.length === 1 ? 'sie' : 'keine davon'} irgendwo aktiviert.`,
+        witness: { ...witness(c, rg, at), missing },
+      };
     } else {
-      live = { status: 'unknown', summary: 'Der Erreichbarkeitsgraph ist unendlich. Am Überdeckungsgraphen lässt sich Lebendigkeit nicht ablesen, weil ω viele Markierungen zusammenfasst – PetriLab entscheidet sie hier deshalb nicht.' };
+      live = {
+        status: 'unknown',
+        summary: `Der Erreichbarkeitsgraph ist unendlich. Für die ersten erreichbaren Markierungen hat PetriLab geprüft, ob eine Transition dauerhaft tot wird, und keine gefunden. Am Überdeckungsgraphen lässt sich Lebendigkeit nicht ablesen, weil ω viele Markierungen zusammenfasst – PetriLab entscheidet sie hier deshalb nicht.`,
+      };
     }
     const nonInitialDeadlock = dl.find((i) => i !== 0);
+    const irr = probe.irreversible;
     const reversible: PropertyResult =
       nonInitialDeadlock !== undefined
         ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m0.', witness: witness(c, rg, nonInitialDeadlock) }
-        : { status: 'unknown', summary: 'Der Erreichbarkeitsgraph ist unendlich. Am Überdeckungsgraphen lässt sich Reversibilität nicht ablesen, weil ω viele Markierungen zusammenfasst – PetriLab entscheidet sie hier deshalb nicht.' };
+        : irr?.kind === 'place'
+          ? {
+              status: 'no',
+              summary: `Nicht reversibel: Keine Transition nimmt Marken von ${pNames.get(c.placeIds[irr.place])} weg. Nach dieser Schaltfolge liegen dort mehr Marken als in m₀, zurück zu m₀ geht es also nie.`,
+              witness: witness(c, rg, irr.node),
+            }
+          : irr?.kind === 'cover'
+            ? {
+                status: 'no',
+                summary: 'Nicht reversibel: Von der erreichbaren Markierung aus lässt sich m₀ nicht einmal überdecken (Überdeckungsgraph ab dort) – also auch nicht erreichen.',
+                witness: witness(c, rg, irr.node),
+              }
+            : {
+                status: 'unknown',
+                summary: 'Der Erreichbarkeitsgraph ist unendlich. Für die ersten erreichbaren Markierungen hat PetriLab keinen Gegenbeleg gefunden. Am Überdeckungsgraphen lässt sich Reversibilität nicht ablesen, weil ω viele Markierungen zusammenfasst – PetriLab entscheidet sie hier deshalb nicht.',
+              };
 
     return {
       graphKind: 'coverability',

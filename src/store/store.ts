@@ -112,6 +112,8 @@ interface StoreActions {
   openNet: (id: string) => void;
   duplicateNet: (id: string) => void;
   deleteNet: (id: string) => void;
+  /** Alle eigenen Netze löschen; übrig bleibt ein leeres neues Netz. */
+  deleteAllNets: () => void;
   openExample: (key: string) => void;
   importNets: (nets: PetriNet[]) => void;
 }
@@ -388,6 +390,11 @@ export const useStore = create<Store>()((set, get) => {
       }
       set({ nets, order: rest });
       if (activeId === id) switchTo(rest[0]);
+    },
+    deleteAllNets: () => {
+      const fresh = ops.createEmptyNet('Neues Netz');
+      set({ nets: { [fresh.id]: fresh }, order: [fresh.id], build: null });
+      switchTo(fresh.id);
     },
     openExample: (key) => {
       const ex = EXAMPLES.find((e) => e.key === key);
