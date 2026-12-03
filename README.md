@@ -23,7 +23,8 @@ sichern und danach wieder importieren.
 - **Workflownetze:** Erkennung mit Begründung und Prüfung auf Soundness auf zwei Wegen.
 - **Rechnen üben:** Schaltfolgen, Schritte und Schrittfolgen prüfen, kleinste aktivierende Markierung bestimmen. Erst
   die eigene Antwort eingeben, dann prüfen lassen. Der Rechenweg erscheint auf Knopfdruck.
-- **Zustandsgraphen:** Erreichbarkeits- bzw. Überdeckungsgraph. Ein Klick auf einen Zustand springt in den Simulator.
+- **Zustandsgraphen:** Erreichbarkeits- bzw. Überdeckungsgraph selbst aufbauen, jeder Schritt wird geprüft, oder die Lösung
+  ansehen. In der Lösung springt ein Klick auf einen Zustand in den Simulator.
 - **Stelleninvarianten:** Inzidenzmatrix, eigene Kandidaten prüfen (Rechnung je Transition), minimale Stelleninvarianten,
   Überdeckung aller Stellen und Gewichte 0/1. Auch hier gilt: erst selbst antworten, dann prüfen.
 - **Bibliothek und Export:** mehrere Netze, Beispielnetze, Import und Export als JSON, SVG, PNG und Notation.
