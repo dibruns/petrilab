@@ -1,4 +1,6 @@
 import { workflowDesignation } from './netOps';
+import { checkSiphons, commonerLive, siphonsProveDeadlockFree } from './siphons';
+import { analyzeStructure } from './structure';
 import type { PetriNet } from './types';
 
 /**
@@ -556,6 +558,56 @@ function analyzeWorkflow(c: Compiled, net: PetriNet, limit: number, mainGraph: G
 /* Hauptanalyse                                                         */
 /* ------------------------------------------------------------------ */
 
+const SIPHON_TRAP_HINT =
+  '(Siphon: Stellenmenge, die leer bleibt, sobald sie einmal leer ist. Trap: Stellenmenge, die markiert bleibt, sobald sie einmal markiert ist.)';
+
+/**
+ * Aussagen über Siphons und Traps, wenn der Zustandsraum nicht vollständig
+ * untersucht werden kann (unbeschränkt oder zu groß):
+ *  - Siphon-Trap-Eigenschaft ⇒ verklemmungsfrei (Kantengewichte 1)
+ *  - free-choice: lebendig ⇔ Siphon-Trap-Eigenschaft (Satz von Commoner)
+ * `explored` ist ein Graph mit echten Markierungen (für den Beleg „Siphon geleert“).
+ */
+function siphonResults(net: PetriNet, c: Compiled, explored: Graph) {
+  const s = checkSiphons(net);
+  const freeChoice = analyzeStructure(net).freeChoice.status === 'yes';
+  const verdict = commonerLive(net, s, freeChoice);
+  const pName = (id: string) => net.places.find((p) => p.id === id)?.name ?? '?';
+  const tName = (t: number) => net.transitions[t]?.name ?? '?';
+  const out: { deadlockFree?: PropertyResult; live?: PropertyResult; allLive?: boolean; deadFrom?: { node: number; transitions: number[] } } = {};
+  if (siphonsProveDeadlockFree(net, s)) {
+    out.deadlockFree = {
+      status: 'yes',
+      summary: `Verklemmungsfrei: Jeder Siphon enthält eine Trap, die in m₀ markiert ist. In einer Verklemmung wären die unmarkierten Stellen zusammen ein leerer Siphon – das geht nicht, weil seine markierte Trap nie ganz leer wird. ${SIPHON_TRAP_HINT}`,
+    };
+  }
+  if (verdict === true) {
+    out.live = {
+      status: 'yes',
+      summary: `Lebendig (Satz von Commoner): Das Netz ist free-choice, und jeder Siphon enthält eine Trap, die in m₀ markiert ist. Für free-choice-Netze ist das gleichbedeutend mit Lebendigkeit. ${SIPHON_TRAP_HINT}`,
+    };
+    out.allLive = true;
+  } else if (verdict === false && s.bad) {
+    const idx = s.bad.siphon.map((id) => c.placeIds.indexOf(id));
+    const node = explored.nodes.findIndex((m) => idx.every((p) => m[p] === 0));
+    const consumers = c.transIds.map((_, t) => t).filter((t) => idx.some((p) => c.pre[t][p] > 0));
+    const set = `{${s.bad.siphon.map(pName).join(', ')}}`;
+    const ts = consumers.map(tName);
+    out.live = {
+      status: 'no',
+      summary:
+        `Nicht lebendig (Satz von Commoner): Das Netz ist free-choice, aber der Siphon ${set} enthält keine in m₀ markierte Trap.` +
+        (node >= 0
+          ? ` Nach der Schaltfolge unten ist ${set} leer und bleibt es, also ${ts.length === 1 ? 'kann' : 'können'} ${ts.join(', ')} nie wieder schalten.`
+          : '') +
+        ` ${SIPHON_TRAP_HINT}`,
+      witness: node >= 0 ? { ...witness(c, explored, node), missing: consumers.map((t) => c.transIds[t]) } : undefined,
+    };
+    if (node >= 0) out.deadFrom = { node, transitions: consumers };
+  }
+  return out;
+}
+
 /**
  * Sucht bei unbeschränkten Netzen echte Gegenbelege für Lebendigkeit und
  * Reversibilität. Geprüft werden erreichbare Markierungen m (kürzeste Wege zuerst):
@@ -669,9 +721,10 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
     // Verklemmungen: explizite (begrenzte) Suche im Erreichbarkeitsgraphen
     const rg = buildGraph(c, m0, limit, false);
     const dl = deadlockNodes(rg);
+    const sr = siphonResults(net, c, rg);
     const deadlockFree: PropertyResult = dl.length
       ? { status: 'no', summary: 'Es gibt eine erreichbare Verklemmung.', witness: witness(c, rg, dl[0]) }
-      : {
+      : sr.deadlockFree ?? {
           status: 'unknown',
           summary: `Unter den ersten ${rg.nodes.length} erreichbaren Markierungen gibt es keine Verklemmung. Der Erreichbarkeitsgraph ist aber unendlich, und der Überdeckungsgraph reicht für diese Frage nicht aus – PetriLab entscheidet sie hier deshalb nicht.`,
         };
@@ -681,6 +734,8 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
       if (!fired.has(t)) return { id, level: 'dead' };
       const at = probe.deadFrom.get(t);
       if (at !== undefined) return { id, level: 'quasi', witness: { ...witness(c, rg, at), missing: [id] } };
+      if (sr.deadFrom?.transitions.includes(t)) return { id, level: 'quasi', witness: { ...witness(c, rg, sr.deadFrom.node), missing: [id] } };
+      if (sr.allLive) return { id, level: 'live' };
       return { id, level: 'fires' };
     });
     const dead = transitions.filter((t) => t.level === 'dead');
@@ -705,6 +760,8 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
         summary: `Nicht lebendig: Ab einer erreichbaren Markierung ${missing.length === 1 ? 'kann' : 'können'} ${listNames(missing.map((id) => names.get(id) ?? '?'))} nie wieder schalten. Das zeigt der Überdeckungsgraph ab dieser Markierung: Dort ist ${missing.length === 1 ? 'sie' : 'keine davon'} irgendwo aktiviert.`,
         witness: { ...witness(c, rg, at), missing },
       };
+    } else if (sr.live) {
+      live = sr.live;
     } else {
       live = {
         status: 'unknown',
@@ -754,7 +811,12 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
   /* ---------- Fall 2: Zustandsraum zu groß ---------- */
   if (g.limitReached) {
     const dl = deadlockNodes(g);
-    const transitions: TransitionInfo[] = c.transIds.map((id, t) => ({ id, level: fired.has(t) ? 'fires' : 'unknown' }));
+    const sr = siphonResults(net, c, g);
+    const transitions: TransitionInfo[] = c.transIds.map((id, t) => {
+      if (sr.allLive) return { id, level: 'live' };
+      if (sr.deadFrom?.transitions.includes(t)) return { id, level: 'quasi', witness: { ...witness(c, g, sr.deadFrom.node), missing: [id] } };
+      return { id, level: fired.has(t) ? 'fires' : 'unknown' };
+    });
     const nonInitialDeadlock = dl.find((i) => i !== 0);
     const tooBig = `Abbruch nach ${g.nodes.length} Markierungen – der Zustandsraum ist zu groß für eine vollständige Analyse.`;
     // Ein Kreis im bereits erkundeten Teil ist ein echter Beleg gegen Terminiertheit
@@ -778,7 +840,7 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
       safe: k > 1 ? { status: 'no', summary: `Nicht sicher: eine Stelle trägt bis zu ${k} Marken.` } : { status: 'unknown', summary: tooBig },
       deadlockFree: dl.length
         ? { status: 'no', summary: 'Es gibt eine erreichbare Verklemmung.', witness: witness(c, g, dl[0]) }
-        : { status: 'unknown', summary: tooBig },
+        : sr.deadlockFree ?? { status: 'unknown', summary: tooBig },
       live:
         dl.length && T > 0
           ? {
@@ -786,7 +848,7 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
               summary: 'Nicht lebendig: Ab einer erreichbaren Verklemmung gibt es nur noch die leere Schaltfolge.',
               witness: { ...witness(c, g, dl[0]), missing: [...c.transIds] },
             }
-          : { status: 'unknown', summary: tooBig },
+          : sr.live ?? { status: 'unknown', summary: tooBig },
       reversible:
         nonInitialDeadlock !== undefined
           ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m0.', witness: witness(c, g, nonInitialDeadlock) }

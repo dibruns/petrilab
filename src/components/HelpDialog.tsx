@@ -1,3 +1,4 @@
+import notices from '../../THIRD_PARTY_NOTICES.md?raw';
 import { Modal } from './Modal';
 
 const SHORTCUTS: [string, string][] = [
@@ -91,6 +92,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
               verschiebst oder durch eine neue Version ersetzt: „Alle exportieren“ in der Bibliothek, danach wieder importieren.
             </p>
           )}
+          <h3>Lizenzen</h3>
+          <details className="licenses">
+            <summary>Verwendete Software und Schriften</summary>
+            <pre className="licenses-text">{notices}</pre>
+          </details>
           <p className="muted small">
             PetriLab {__APP_VERSION__} · Build {__BUILD_DATE__}
             {isLocalFile ? ' · lokale Datei' : ''}

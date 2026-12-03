@@ -63,13 +63,33 @@ describe('Unbeschränkte Netze: Gegenbelege für Lebendigkeit und Reversibilitä
     expect(performance.now() - t0).toBeLessThan(400);
   });
 
-  it('kein falsches „nein“: lebendig und reversibel bleiben offen, wenn sie stimmen', () => {
+  it('kein falsches „nein“: free-choice-Netz ist lebendig (Commoner), Reversibilität bleibt offen', () => {
     // X erzeugt beliebig viele Marken in q, Y baut sie wieder ab – m₀ bleibt immer erreichbar, beide bleiben schaltbar
     const net = netFrom('({p, q}, {X, Y}, (p, X) + (X, p) + (X, q) + (q, Y), p)');
     const r = analyze(net);
     expect(r.graphKind).toBe('coverability');
-    expect(r.live.status).toBe('unknown');
+    expect(r.live.status).toBe('yes');
+    expect(r.live.summary).toMatch(/Commoner/);
+    expect(r.deadlockFree.status).toBe('yes');
     expect(r.reversible.status).toBe('unknown');
-    expect(r.transitions.every((t) => t.level === 'fires')).toBe(true);
+    expect(r.transitions.every((t) => t.level === 'live')).toBe(true);
+  });
+
+  it('Parkplatz: verklemmungsfrei über Siphons und Traps (Commoner nicht anwendbar wegen Quelle)', () => {
+    const net = netFrom(
+      '({frei, belegt, warteschlange}, {ankommen, einparken, ausparken}, (ankommen, warteschlange) + (warteschlange, einparken) + (frei, einparken) + (einparken, belegt) + (belegt, ausparken) + (ausparken, frei), frei)',
+    );
+    const r = analyze(net);
+    expect(r.deadlockFree.status).toBe('yes');
+    expect(r.live.status).toBe('unknown');
+  });
+
+  it('nicht free-choice: Lebendigkeit bleibt offen, Siphon-Trap-Beleg für Verklemmungsfreiheit trotzdem', () => {
+    // p und q teilen sich A, aber B nimmt nur aus q: nicht free-choice
+    const net = netFrom('({p, q, r}, {A, B, C}, (p, A) + (q, A) + (A, p) + (A, q) + (A, r) + (q, B) + (B, q) + (r, C), p + q)');
+    const r = analyze(net);
+    expect(r.graphKind).toBe('coverability');
+    expect(r.live.summary).not.toMatch(/Commoner/);
+    expect(r.deadlockFree.status).toBe('yes');
   });
 });

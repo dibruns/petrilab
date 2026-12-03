@@ -4,7 +4,7 @@ Kurzer Überblick über Code-Struktur und Entwicklungsablauf.
 
 ## Technik
 
-- Vite, React, TypeScript, zustand (Zustand), d3-force (Feder-Layout), Vitest (Tests).
+- Vite, React, TypeScript, zustand (State-Management), d3-force (Feder-Layout), Vitest (Tests).
 - Keine weiteren Laufzeit-Abhängigkeiten, kein Backend. Daten liegen im localStorage des Browsers.
 - Zwei Build-Ziele: `dist/` (statische Seite) und `dist-single/petrilab.html` (eine einzige HTML-Datei,
   über `vite-plugin-singlefile`, Modus `single` in `vite.config.ts`).
@@ -12,7 +12,7 @@ Kurzer Überblick über Code-Struktur und Entwicklungsablauf.
 ## Verzeichnisse
 
 ```
-src/model/        Fachlogik ohne UI: reine Funktionen, unveränderliche Datenstrukturen, gut getestet
+src/model/        Fachlogik ohne UI: reine Funktionen, unveränderliche Datenstrukturen, mit Tests
   types.ts          Datentypen: PetriNet, Place, Transition, Arc, Workflow-Rollen, Aktivitäten
   parser.ts         Tupel-Notation → ParsedNet, Fehler mit Position (Zeile/Spalte)
   serialize.ts      Netz → Notation (plain / Unicode / ASCII)
@@ -22,6 +22,8 @@ src/model/        Fachlogik ohne UI: reine Funktionen, unveränderliche Datenstr
   structure.ts      Strukturelle Eigenschaften (Zusammenhang, free-choice)
   calculator.ts     Schritte/Schrittfolgen parsen und auswerten, kleinste Markierungen
   invariants.ts     Inzidenzmatrix, Stelleninvarianten (Farkas-Algorithmus), Überdeckung, 0/1-Suche
+  siphons.ts        Siphons und Traps: Verklemmungsfreiheit, Lebendigkeit free-choice (Satz von Commoner)
+  graphBuilder.ts   Erreichbarkeits-/Überdeckungsgraph selbst aufbauen: Schrittprüfung, ω-Regel
   examples.ts       Beispielnetze für die Bibliothek
 src/canvas/       Zeichenfläche (SVG), Feder-Layout, Geometrie, Beschriftung, Layout für Zustandsgraphen
 src/components/   React-Komponenten: Header, Bibliothek, Werkbank-Ansichten, Inspektor, Dialoge
@@ -45,7 +47,7 @@ wenn die Ansicht aktiv ist (siehe `StateGraphPanel.tsx`).
 
 ## Entwicklungsablauf
 
-```powershell
+```
 npm install
 npm run dev          # Entwicklungsserver auf Port 5173
 npm test             # Unit-Tests (Vitest)
@@ -56,4 +58,4 @@ npm run build:single # Typprüfung + Einzeldatei nach dist-single/
 
 - Neue Fachlogik gehört nach `src/model/` und bekommt Tests in einer `*.test.ts` daneben.
 - Vor einem Commit: `npm test` und `npm run build` müssen fehlerfrei durchlaufen.
-- Testdaten im Browser liegen unter dem localStorage-Schlüssel `petrilab:v1`.
+- Gespeicherte Netze liegen im Browser unter dem localStorage-Schlüssel `petrilab:v1`.
