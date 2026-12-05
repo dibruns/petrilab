@@ -1,7 +1,7 @@
 {
   "name": "petrilab",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PetriLab – eine Werkbank zum Zeichnen, Simulieren und Analysieren markierter Petrinetze.",
   "type": "module",
   "scripts": {
