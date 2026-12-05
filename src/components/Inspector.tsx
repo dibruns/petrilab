@@ -32,7 +32,7 @@ function NetOverview({ net }: { net: PetriNet }) {
         <textarea
           rows={3}
           value={desc}
-          placeholder="z. B. Aufgabe 3b, Übungsblatt 5"
+          placeholder="z. B. Variante mit Kapazität 3"
           onChange={(e) => setDesc(e.target.value)}
           onBlur={() => desc !== (net.description ?? '') && setDescription(desc)}
         />

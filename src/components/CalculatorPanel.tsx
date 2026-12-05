@@ -165,6 +165,7 @@ function EnabledAnswer({ net, enabled, reached }: { net: PetriNet; enabled: bool
         </label>
         <input
           className="mono small-input"
+          aria-label="Erreichte Markierung"
           value={text}
           disabled={claim !== 'yes'}
           placeholder="z. B. p1 + p4"
@@ -254,7 +255,7 @@ function SequenceCard({ net, reveal, onAdoptM0 }: { net: PetriNet; reveal: boole
             <input type="radio" checked={startMode === 'custom'} onChange={() => setStartMode('custom')} /> andere:
           </label>
           {startMode === 'custom' && (
-            <input className="mono small-input" value={startText} placeholder="p1 + 2·p3 oder (1, 0, 2)" onChange={(e) => setStartText(e.target.value)} spellCheck={false} />
+            <input className="mono small-input" aria-label="Andere Ausgangsmarkierung" value={startText} placeholder="p1 + 2·p3 oder (1, 0, 2)" onChange={(e) => setStartText(e.target.value)} spellCheck={false} />
           )}
         </div>
         {!start.ok && <p className="parse-status error">{start.error}</p>}

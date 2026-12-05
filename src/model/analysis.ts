@@ -772,7 +772,7 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
     const irr = probe.irreversible;
     const reversible: PropertyResult =
       nonInitialDeadlock !== undefined
-        ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m0.', witness: witness(c, rg, nonInitialDeadlock) }
+        ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m₀.', witness: witness(c, rg, nonInitialDeadlock) }
         : irr?.kind === 'place'
           ? {
               status: 'no',
@@ -851,7 +851,7 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
           : sr.live ?? { status: 'unknown', summary: tooBig },
       reversible:
         nonInitialDeadlock !== undefined
-          ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m0.', witness: witness(c, g, nonInitialDeadlock) }
+          ? { status: 'no', summary: 'Nicht reversibel: Aus der Verklemmung führt kein Weg zurück zu m₀.', witness: witness(c, g, nonInitialDeadlock) }
           : { status: 'unknown', summary: tooBig },
       transitions,
       workflow: analyzeWorkflow(c, net, limit, g, m0),
@@ -956,8 +956,8 @@ export function analyze(net: PetriNet, limit = DEFAULT_STATE_LIMIT): AnalysisRes
   const outside = [...Array(N).keys()].find((v) => comp[v] !== rootComp);
   const reversible: PropertyResult =
     outside === undefined
-      ? { status: 'yes', summary: 'Reversibel: Von jeder erreichbaren Markierung aus ist m0 wieder erreichbar.' }
-      : { status: 'no', summary: 'Nicht reversibel: Es gibt eine Markierung, von der aus m0 nicht mehr erreichbar ist.', witness: witness(c, g, outside) };
+      ? { status: 'yes', summary: 'Reversibel: Von jeder erreichbaren Markierung aus ist m₀ wieder erreichbar.' }
+      : { status: 'no', summary: 'Nicht reversibel: Es gibt eine Markierung, von der aus m₀ nicht mehr erreichbar ist.', witness: witness(c, g, outside) };
 
   return {
     graphKind: 'reachability',

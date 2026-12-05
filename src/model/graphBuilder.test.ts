@@ -78,7 +78,8 @@ describe('Erreichbarkeitsgraph selbst aufbauen', () => {
     const s = startBuild(net, 'reachability');
     const a = tid(net, 'ausleihen');
     const r = checkStep(net, s, 0, { enabled: [a, tid(net, 'reparieren')], targets: { [a]: '(1, 1, 0)' } });
-    expect(r.issues).toEqual([{ kind: 'not-enabled', tId: tid(net, 'reparieren') }]);
+    // reparieren braucht eine Marke in werkstatt (dritte Stelle), dort liegt keine
+    expect(r.issues).toEqual([{ kind: 'not-enabled', tId: tid(net, 'reparieren'), shortage: [{ place: 2, has: 0, needs: 1 }] }]);
   });
 
   it('nennt die Stellen, an denen die Folgemarkierung nicht stimmt', () => {

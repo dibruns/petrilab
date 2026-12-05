@@ -36,6 +36,8 @@ export interface ArcGeometry {
   /** Pfeilspitze als Polygon */
   arrow: string;
   label: Pt;
+  /** Mögliche Stelle für das Gewicht bei Anteil t des sichtbaren Kantenstücks, leicht seitlich */
+  labelAt: (t: number) => Pt;
   /** Punkt auf der Kante (für Animationen) */
   pointAt: (t: number) => Pt;
 }
@@ -79,11 +81,50 @@ export function arcGeometry(a: Pt, aShape: Shape, b: Pt, bShape: Shape, bend: nu
     const u = 1 - t;
     return { x: u * u * a.x + 2 * u * t * ctrl.x + t * t * b.x, y: u * u * a.y + 2 * u * t * ctrl.y + t * t * b.y };
   };
-  // Gewicht auf der Mitte des sichtbaren Kantenstücks, leicht seitlich
-  const mid = bend ? pointAt(0.5) : { x: (start.x + tip.x) / 2, y: (start.y + tip.y) / 2 };
+  // Gewicht auf dem sichtbaren Kantenstück, leicht seitlich (Standard: Mitte)
   const side = bend ? Math.sign(bend) : 1;
-  const label = { x: mid.x + nx * 11 * side, y: mid.y + ny * 11 * side };
-  return { d, arrow, label, pointAt };
+  const labelAt = (t: number): Pt => {
+    const p = bend ? pointAt(t) : { x: start.x + (tip.x - start.x) * t, y: start.y + (tip.y - start.y) * t };
+    return { x: p.x + nx * 11 * side, y: p.y + ny * 11 * side };
+  };
+  return { d, arrow, label: labelAt(0.5), labelAt, pointAt };
+}
+
+/** Abstand des Punkts p von der Strecke a–b. */
+export function distToSegment(p: Pt, a: Pt, b: Pt): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+/** Anteile entlang der Kante, die für das Gewicht der Reihe nach probiert werden. */
+const LABEL_TS = [0.5, 0.35, 0.65, 0.25, 0.75];
+const LABEL_CLEARANCE = 10;
+
+/**
+ * Wählt für jedes Kantengewicht eine Stelle, die nicht auf einer fremden Kante,
+ * einem Knoten oder einem anderen Gewicht liegt. Findet sich keine, bleibt es
+ * bei der Mitte. `others` sind die Kanten als Strecken zwischen den Knotenmitten.
+ */
+export function placeWeightLabels(
+  items: { id: string; geo: ArcGeometry }[],
+  others: { id: string; a: Pt; b: Pt }[],
+  nodes: { c: Pt; shape: Shape }[],
+): Map<string, Pt> {
+  const placed: Pt[] = [];
+  const out = new Map<string, Pt>();
+  for (const { id, geo } of items) {
+    const free = (p: Pt) =>
+      others.every((o) => o.id === id || distToSegment(p, o.a, o.b) >= LABEL_CLEARANCE) &&
+      placed.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= 2 * LABEL_CLEARANCE) &&
+      nodes.every((n) => !hitNode(n.shape, n.c, p, LABEL_CLEARANCE / 2));
+    const p = LABEL_TS.map((t) => geo.labelAt(t)).find(free) ?? geo.label;
+    placed.push(p);
+    out.set(id, p);
+  }
+  return out;
 }
 
 /** Liegt der Weltpunkt p auf dem Knoten (mit Toleranz)? */

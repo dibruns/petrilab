@@ -2325,3 +2325,8 @@ span.chip {
   display: inline-flex;
   gap: 6px;
 }
+
+/* Umschalter für die Zeilen der Inzidenzmatrix */
+.matrix-orientation {
+  margin: 8px 0;
+}

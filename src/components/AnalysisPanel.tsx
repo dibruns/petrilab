@@ -53,6 +53,7 @@ export function AnalysisPanel() {
   const covering = useMemo(() => (net.places.length ? invariantReport(net).covering : null), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const [result, setResult] = useState<{ key: string; r: AnalysisResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const notationError = useStore((s) => s.notationError);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -81,6 +82,11 @@ export function AnalysisPanel() {
 
   return (
     <div className={`analysis ${stale ? 'stale' : ''}`} aria-busy={stale}>
+      {notationError && (
+        <div className="banner banner-warn" role="status">
+          Der Notationstext ist fehlerhaft. Die Analyse zeigt den letzten gültigen Stand des Netzes.
+        </div>
+      )}
       <h3 className="analysis-section pixel-heading">
         Petrinetz <span className="tuple">(P, T, W)</span>
       </h3>

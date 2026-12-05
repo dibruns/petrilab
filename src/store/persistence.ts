@@ -21,6 +21,8 @@ export interface Settings {
   libraryOpen: boolean;
   /** Lösungen in den Rechnern sofort zeigen statt erst auf Knopfdruck */
   revealSolutions: boolean;
+  /** Inzidenzmatrix mit Stellen als Zeilen (statt Transitionen); beide Konventionen sind verbreitet */
+  matrixRowsPlaces: boolean;
   /** Breite der rechten Spalte (Werkbank) in px */
   sidebarWidth: number;
 }
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // Auf schmalen Bildschirmen startet die Bibliothek eingeklappt
   libraryOpen: typeof window === 'undefined' || window.innerWidth > 820,
   revealSolutions: false,
+  matrixRowsPlaces: false,
   sidebarWidth: 384,
 };
 

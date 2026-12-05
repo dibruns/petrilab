@@ -206,34 +206,20 @@ export function applyParsed(net: PetriNet, parsed: ParsedNet): PetriNet {
   }
   const positioned = new Set(placed.map((n) => n.id));
 
-  // Ganz neues Netz: Knoten in Nachbarschaftsreihenfolge (Breitensuche) auf
-  // einen Kreis legen. Benachbarte Knoten liegen so nebeneinander, Zyklen
-  // erscheinen als Bögen – ein guter Start für das Feder-Layout.
+  // Ganz neues Netz: in Schichten von links nach rechts anordnen, wie Petrinetze
+  // meist gezeichnet werden. Das ist ein Start mit wenigen Kreuzungen
+  // für das Feder-Layout.
   if (placed.length === 0 && fresh.size > 0) {
-    const order: string[] = [];
-    const seen = new Set<string>();
-    for (const start of nodes.keys()) {
-      if (seen.has(start)) continue;
-      seen.add(start);
-      const queue = [start];
-      while (queue.length) {
-        const v = queue.shift()!;
-        order.push(v);
-        for (const w of neighbours.get(v) ?? []) {
-          if (!seen.has(w)) {
-            seen.add(w);
-            queue.push(w);
-          }
-        }
-      }
-    }
-    const radius = Math.max(90, (order.length * 80) / (2 * Math.PI));
-    order.forEach((id, i) => {
+    const pos = layeredPositions(
+      [...places.map((p) => ({ id: p.id, start: p.tokens > 0 })), ...transitions.map((t) => ({ id: t.id, start: false }))],
+      arcs,
+      workflow?.sourceId,
+    );
+    for (const [id, q] of pos) {
       const node = nodes.get(id)!;
-      const angle = (i / order.length) * Math.PI * 2 - Math.PI / 2;
-      node.x = Math.round(Math.cos(angle) * radius);
-      node.y = Math.round(Math.sin(angle) * radius);
-    });
+      node.x = q.x;
+      node.y = q.y;
+    }
     return { ...net, places, transitions, arcs, workflow, activities };
   }
 
@@ -263,6 +249,73 @@ export function applyParsed(net: PetriNet, parsed: ParsedNet): PetriNet {
   }
 
   return { ...net, places, transitions, arcs, workflow, activities };
+}
+
+export const LAYER_DX = 120;
+export const LAYER_DY = 100;
+
+/**
+ * Schicht-Anordnung für ein ganz neues Netz.
+ *
+ * Schicht = Abstand (Breitensuche entlang der Pfeile) von einem Startknoten: der
+ * Anfangsstelle i, sonst markierten Stellen, sonst Knoten ohne eingehende Kante.
+ * Was davon nicht erreichbar ist, bekommt einen eigenen Start. Innerhalb einer
+ * Schicht sortiert der Mittelwert der Vorgänger-Positionen (Baryzentermethode),
+ * damit sich möglichst wenige Kanten kreuzen.
+ */
+export function layeredPositions(
+  nodes: { id: string; start: boolean }[],
+  arcs: { source: string; target: string }[],
+  sourceId?: string,
+): Map<string, { x: number; y: number }> {
+  const succ = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  const pred = new Map<string, string[]>(nodes.map((n) => [n.id, []]));
+  for (const a of arcs) {
+    succ.get(a.source)?.push(a.target);
+    pred.get(a.target)?.push(a.source);
+  }
+  const layer = new Map<string, number>();
+  const bfs = (starts: string[], base: number) => {
+    const queue = starts.filter((s) => !layer.has(s));
+    queue.forEach((s) => layer.set(s, base));
+    while (queue.length) {
+      const v = queue.shift()!;
+      for (const w of succ.get(v) ?? []) {
+        if (layer.has(w)) continue;
+        layer.set(w, layer.get(v)! + 1);
+        queue.push(w);
+      }
+    }
+  };
+  const firstStarts = sourceId
+    ? [sourceId]
+    : nodes.filter((n) => n.start).map((n) => n.id).concat(nodes.filter((n) => pred.get(n.id)!.length === 0).map((n) => n.id));
+  bfs(firstStarts, 0);
+  // Rest (z. B. unmarkierte Kreise): jeweils beim ersten noch freien Knoten weiter
+  for (const n of nodes) {
+    if (layer.has(n.id)) continue;
+    const linked = (pred.get(n.id) ?? []).concat(succ.get(n.id) ?? []).filter((m) => layer.has(m));
+    bfs([n.id], linked.length ? Math.min(...linked.map((m) => layer.get(m)!)) : 0);
+  }
+
+  const layers: string[][] = [];
+  for (const n of nodes) (layers[layer.get(n.id)!] ??= []).push(n.id);
+  const y = new Map<string, number>();
+  layers.forEach((ids, l) => {
+    if (l > 0) {
+      const bary = (id: string) => {
+        const ys = (pred.get(id) ?? []).filter((p) => y.has(p)).map((p) => y.get(p)!);
+        return ys.length ? ys.reduce((s, v) => s + v, 0) / ys.length : 0;
+      };
+      ids.sort((a, b) => bary(a) - bary(b));
+    }
+    ids.forEach((id, i) => y.set(id, (i - (ids.length - 1) / 2) * LAYER_DY));
+  });
+
+  const width = (layers.length - 1) * LAYER_DX;
+  const out = new Map<string, { x: number; y: number }>();
+  for (const n of nodes) out.set(n.id, { x: Math.round(layer.get(n.id)! * LAYER_DX - width / 2), y: Math.round(y.get(n.id)!) });
+  return out;
 }
 
 /** Prüft die strukturelle Konsistenz eines (z. B. importierten) Netzes. */

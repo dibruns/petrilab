@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
-import pkg from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
 /** Benennt die erzeugte index.html in petrilab.html um (nur Einzeldatei-Build). */
 function renameHtml(name: string): Plugin {

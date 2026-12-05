@@ -69,6 +69,8 @@ interface StoreState {
   fitNonce: number;
   toasts: Toast[];
   saveFailed: boolean;
+  /** Der Notationstext ist fehlerhaft: Graph und Analyse zeigen den letzten gültigen Stand */
+  notationError: boolean;
 }
 
 interface StoreActions {
@@ -96,6 +98,7 @@ interface StoreActions {
   setMode: (mode: Mode) => void;
   select: (sel: Selection | null, opts?: { focus?: 'name' | 'weight' | 'tokens' }) => void;
   setInspectorTab: (tab: InspectorTab) => void;
+  setNotationError: (notationError: boolean) => void;
   setSideView: (view: SideView) => void;
   setGraphView: (view: GraphView) => void;
   setBuild: (build: BuildState | null) => void;
@@ -174,6 +177,7 @@ export const useStore = create<Store>()((set, get) => {
     fitNonce: 0,
     toasts: [],
     saveFailed: false,
+    notationError: false,
 
     commit: (fn) => {
       const cur = active();
@@ -293,6 +297,7 @@ export const useStore = create<Store>()((set, get) => {
         focusRequest: opts?.focus ? { field: opts.focus, nonce: (s.focusRequest?.nonce ?? 0) + 1 } : s.focusRequest,
       })),
     setInspectorTab: (inspectorTab) => set({ inspectorTab }),
+    setNotationError: (notationError) => set({ notationError }),
     setGraphView: (graphView) => set({ graphView }),
     setBuild: (build) => set({ build }),
     setBuildWide: (buildWide) => set({ buildWide }),
@@ -364,7 +369,7 @@ export const useStore = create<Store>()((set, get) => {
         future: [],
       }));
       set({ sim: emptySim(active()) });
-      get().toast('Aktuelle Markierung als m0 übernommen.');
+      get().toast('Aktuelle Markierung als m₀ übernommen.');
     },
 
     newNet: () => {

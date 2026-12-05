@@ -99,42 +99,66 @@ function InvariantLine({ net, s }: { net: PetriNet; s: Weights }) {
 
 function MatrixCard({ net }: { net: PetriNet }) {
   const inc = incidenceMatrix(net);
+  const rowsPlaces = useStore((s) => s.settings.matrixRowsPlaces);
+  const updateSettings = useStore((s) => s.updateSettings);
+  // Zeilen und Spalten je nach Konvention (beide Darstellungen sind verbreitet); der Eintrag bleibt W(t, p) − W(p, t)
+  const rows = rowsPlaces ? net.places : net.transitions;
+  const cols = rowsPlaces ? net.transitions : net.places;
+  const entry = (r: number, c: number) => (rowsPlaces ? inc.C[c][r] : inc.C[r][c]);
   return (
     <section className="calc-card">
       <details open>
         <summary>
           <h3 className="inline-h3">Inzidenzmatrix C</h3>
         </summary>
+        <div className="segmented segmented-small matrix-orientation" role="radiogroup" aria-label="Zeilen der Inzidenzmatrix">
+          <button role="radio" aria-checked={!rowsPlaces} className={rowsPlaces ? '' : 'active'} onClick={() => updateSettings({ matrixRowsPlaces: false })}>
+            Zeilen: Transitionen
+          </button>
+          <button role="radio" aria-checked={rowsPlaces} className={rowsPlaces ? 'active' : ''} onClick={() => updateSettings({ matrixRowsPlaces: true })}>
+            Zeilen: Stellen
+          </button>
+        </div>
         <div className="table-wrap">
           <table className="calc-table inc-table">
             <thead>
               <tr>
                 <th />
-                {net.places.map((p) => (
-                  <th key={p.id} className="math">
-                    {p.name}
+                {cols.map((n) => (
+                  <th key={n.id} className="math">
+                    {n.name}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {net.transitions.map((t, i) => (
-                <tr key={t.id}>
-                  <th className="math">{t.name}</th>
-                  {inc.C[i].map((v, j) => (
-                    <td key={j} className={`vec ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero'}`}>
-                      {signed(v)}
-                    </td>
-                  ))}
+              {rows.map((n, i) => (
+                <tr key={n.id}>
+                  <th className="math">{n.name}</th>
+                  {cols.map((_, j) => {
+                    const v = entry(i, j);
+                    return (
+                      <td key={j} className={`vec ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'zero'}`}>
+                        {signed(v)}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="muted small">
-          Zeilen Transitionen, Spalten Stellen. C(t, p) = W(t, p) − W(p, t): Wie viele Marken das Schalten von t auf p ändert. Eine
-          Gewichtung s ist genau dann eine Stelleninvariante, wenn für jede Zeile t gilt: Σ C(t, p)·s(p) = 0 (kurz C · s = 0).
-        </p>
+        {rowsPlaces ? (
+          <p className="muted small">
+            Zeilen Stellen, Spalten Transitionen. C(p, t) = W(t, p) − W(p, t): Wie viele Marken das Schalten von t auf p ändert. Eine
+            Gewichtung s ist genau dann eine Stelleninvariante, wenn für jede Spalte t gilt: Σ s(p)·C(p, t) = 0 (kurz sᵀ · C = 0).
+          </p>
+        ) : (
+          <p className="muted small">
+            Zeilen Transitionen, Spalten Stellen. C(t, p) = W(t, p) − W(p, t): Wie viele Marken das Schalten von t auf p ändert. Eine
+            Gewichtung s ist genau dann eine Stelleninvariante, wenn für jede Zeile t gilt: Σ C(t, p)·s(p) = 0 (kurz C · s = 0).
+          </p>
+        )}
       </details>
     </section>
   );
@@ -312,6 +336,7 @@ function InvariantAnswer({ net, report, req }: { net: PetriNet; report: Invarian
         </label>
         <input
           className="mono small-input"
+          aria-label="Stelleninvariante s"
           value={text}
           disabled={claim !== 'some'}
           placeholder="z. B. p1 + 2·p3"
@@ -389,7 +414,7 @@ function QuestionsCard({ net, report, reveal }: { net: PetriNet; report: Invaria
             <p className="muted">Nicht vollständig berechnet.</p>
           ) : (
             <p className="verdict no">
-              Keine. Der Farkas-Algorithmus endet ohne Ergebnis: Keine Gewichtung außer 0 bringt alle Zeilen von C auf die Summe 0.
+              Keine. Der Farkas-Algorithmus endet ohne Ergebnis: Keine Gewichtung außer 0 hält die gewichtete Markensumme bei jeder Transition gleich.
             </p>
           )}
         </Solution>

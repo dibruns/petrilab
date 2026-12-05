@@ -4,7 +4,7 @@ import { consume, isEnabled, shortages } from '../model/semantics';
 import type { Marking, NodeKind, Transition } from '../model/types';
 import { useActiveNet, useStore, type FireEvent } from '../store/store';
 import { CANVAS_CSS } from './canvasStyle';
-import { arcGeometry, easeInOut, hitNode, PLACE_R, type Pt } from './geometry';
+import { arcGeometry, easeInOut, hitNode, placeWeightLabels, PLACE_R, type ArcGeometry, type Pt } from './geometry';
 import { LABEL_LINE_HEIGHT, transitionBox, transitionTexts } from './labels';
 import { FlyingBlock, Tokens } from './Tokens';
 import { useForceLayout, type ForceLayout } from './useForceLayout';
@@ -353,6 +353,7 @@ export function Canvas({ children, frozen }: { children?: React.ReactNode; froze
    */
   const arcLines: React.ReactNode[] = [];
   const arcTops: React.ReactNode[] = [];
+  const geos: { a: (typeof net.arcs)[number]; g: ArcGeometry }[] = [];
   for (const a of net.arcs) {
     const s = layout.pos(a.source);
     const t = layout.pos(a.target);
@@ -360,7 +361,21 @@ export function Canvas({ children, frozen }: { children?: React.ReactNode; froze
     const ts = layout.shape(a.target);
     if (!s || !t || !ss || !ts) continue;
     const bend = arcIds.has(`${a.target}->${a.source}`) ? 22 : 0;
-    const g = arcGeometry(s, ss, t, ts, bend);
+    geos.push({ a, g: arcGeometry(s, ss, t, ts, bend) });
+  }
+  // Gewichte nicht auf fremde Kanten, Knoten oder andere Gewichte legen
+  const SAMPLES = [0, 0.25, 0.5, 0.75, 1];
+  const weightPos = placeWeightLabels(
+    geos.filter(({ a }) => a.weight > 1).map(({ a, g }) => ({ id: a.id, geo: g })),
+    geos.flatMap(({ a, g }) => SAMPLES.slice(1).map((t, i) => ({ id: a.id, a: g.pointAt(SAMPLES[i]), b: g.pointAt(t) }))),
+    [...net.places, ...net.transitions].flatMap((n) => {
+      const c = layout.pos(n.id);
+      const shape = layout.shape(n.id);
+      return c && shape ? [{ c, shape }] : [];
+    }),
+  );
+  for (const { a, g } of geos) {
+    const label = weightPos.get(a.id) ?? g.label;
     const cls = ['arc'];
     if (selectedId === a.id) cls.push('selected');
     if (hoverTransition && a.target === hoverTransition) cls.push('arc-in');
@@ -371,7 +386,7 @@ export function Canvas({ children, frozen }: { children?: React.ReactNode; froze
         <path className="arc-hit no-export" d={g.d} />
         <path className="arc-line" d={g.d} />
         {a.weight > 1 && (
-          <text className="arc-weight" x={g.label.x} y={g.label.y}>
+          <text className="arc-weight" x={label.x} y={label.y}>
             {a.weight}
           </text>
         )}

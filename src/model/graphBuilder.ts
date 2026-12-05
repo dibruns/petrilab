@@ -234,7 +234,8 @@ export interface StepAnswer {
 
 export type StepIssue =
   | { kind: 'missing-enabled'; count: number }
-  | { kind: 'not-enabled'; tId: string }
+  /** shortage: Stellen mit zu wenigen Marken, damit die Begründung im Aufbau stehen kann */
+  | { kind: 'not-enabled'; tId: string; shortage: { place: number; has: number; needs: number }[] }
   | { kind: 'empty'; tId: string }
   | { kind: 'parse'; tId: string; error: string }
   | { kind: 'wrong-target'; tId: string; places: number[] }
@@ -255,7 +256,14 @@ export function checkStep(net: PetriNet, state: BuildState, node: number, answer
   const chosen = net.transitions.map((t) => t.id).filter((id) => answer.enabled.includes(id));
   const missing = [...truly].filter((id) => !chosen.includes(id)).length;
   if (missing) issues.push({ kind: 'missing-enabled', count: missing });
-  for (const tId of chosen) if (!truly.has(tId)) issues.push({ kind: 'not-enabled', tId });
+  const pre = compile(net).pre;
+  for (const tId of chosen) {
+    if (truly.has(tId)) continue;
+    const shortage = pre[tId]
+      .map((needs, place) => ({ place, has: m[place] as number, needs }))
+      .filter(({ place, needs }) => m[place] !== null && (m[place] as number) < needs);
+    issues.push({ kind: 'not-enabled', tId, shortage });
+  }
 
   let unbounded: StepResult['unbounded'] = null;
   for (const tId of chosen) {

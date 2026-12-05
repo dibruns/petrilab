@@ -9,7 +9,7 @@ Petrinetze lernen und Aufgaben dazu üben wollen. Die App läuft vollständig im
 
 1. Die neueste [`petrilab.html`](https://github.com/dibruns/petrilab/releases/latest/download/petrilab.html)
    herunterladen (alle Versionen unter [Releases](https://github.com/dibruns/petrilab/releases)).
-2. Per Doppelklick im Browser öffnen, am besten in Edge, Brave oder einem anderen Chromium-basierten Browser.
+2. Per Doppelklick im Browser öffnen, am besten in Chrome, Edge, Brave oder einem anderen Chromium-basierten Browser.
    Firefox funktioniert ebenfalls. Eine Internetverbindung ist nicht nötig.
 
 ### Speichern
@@ -38,7 +38,7 @@ gehen. Verwende zum Bearbeiten möglichst nur einen Tab.
   die eigene Antwort eingeben, dann prüfen lassen. Der Rechenweg erscheint auf Knopfdruck.
 - **Zustandsgraphen:** Erreichbarkeits- bzw. Überdeckungsgraph selbst aufbauen, jeder Schritt wird geprüft, oder die Lösung
   ansehen. In der Lösung springt ein Klick auf einen Zustand in den Simulator.
-- **Stelleninvarianten:** Inzidenzmatrix, eigene Kandidaten prüfen (Rechnung je Transition), minimale Stelleninvarianten,
+- **Stelleninvarianten:** Inzidenzmatrix (Zeilen wahlweise Stellen oder Transitionen), eigene Kandidaten prüfen (Rechnung je Transition), minimale Stelleninvarianten,
   Überdeckung aller Stellen und Gewichte 0/1. Auch hier gilt: erst selbst antworten, dann prüfen.
 - **Bibliothek und Export:** mehrere Netze, Beispielnetze, Import und Export als JSON, SVG, PNG und Notation.
 

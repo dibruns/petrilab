@@ -73,6 +73,10 @@ export function NotationPanel() {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
+  // Die Analyse soll sagen, dass sie nicht zum fehlerhaften Text passt
+  const setNotationError = useStore((s) => s.setNotationError);
+  useEffect(() => setNotationError(!result.ok), [result.ok, setNotationError]);
+
   const restore = () => {
     dirty.current = false;
     setDraft(canonical);
@@ -112,7 +116,7 @@ export function NotationPanel() {
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
-        aria-label="Petrinetz in Tupel-Notation (P, T, W, m0)"
+        aria-label="Petrinetz in Tupel-Notation (P, T, W, m₀)"
         aria-invalid={!result.ok}
         readOnly={mode === 'simulate'}
         title={mode === 'simulate' ? 'Im Simulationsmodus ist die Notation schreibgeschützt.' : undefined}

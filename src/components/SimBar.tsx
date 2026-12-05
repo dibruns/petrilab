@@ -40,7 +40,7 @@ export function SimBar() {
   return (
     <div className="simbar" role="region" aria-label="Simulation">
       <div className="simbar-buttons">
-        <button className="icon-btn" onClick={resetSim} title="Zurück zu m0 (R)" aria-label="Zurück zu m0" disabled={!sim.trace.length}>
+        <button className="icon-btn" onClick={resetSim} title="Zurück zu m₀ (R)" aria-label="Zurück zu m₀" disabled={!sim.trace.length}>
           <Icon name="reset" />
         </button>
         <button className="icon-btn" onClick={stepBack} title="Schritt zurück (Strg+Z)" aria-label="Schritt zurück" disabled={!sim.history.length}>
@@ -83,7 +83,7 @@ export function SimBar() {
           </span>
         )}
       </div>
-      <button className="btn btn-small" onClick={adoptMarking} disabled={!sim.trace.length} title="Die aktuelle Markierung m als neue Anfangsmarkierung m0 speichern">
+      <button className="btn btn-small" onClick={adoptMarking} disabled={!sim.trace.length} title="Die aktuelle Markierung m als neue Anfangsmarkierung m₀ speichern">
         Als m0 übernehmen
       </button>
     </div>

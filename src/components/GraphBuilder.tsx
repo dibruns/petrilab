@@ -352,7 +352,12 @@ function StepCard({
       case 'missing-enabled':
         return i.count === 1 ? 'Es fehlt eine aktivierte Transition.' : `Es fehlen ${i.count} aktivierte Transitionen.`;
       case 'not-enabled':
-        return `${tName(i.tId)} ist in dieser Markierung nicht aktiviert.`;
+        return [
+          `${tName(i.tId)} ist in dieser Markierung nicht aktiviert.`,
+          ...i.shortage.map(
+            (x) => `In ${net.places[x.place].name} ${x.has === 1 ? 'liegt 1 Marke' : `liegen ${x.has} Marken`}, ${tName(i.tId)} braucht ${x.needs}.`,
+          ),
+        ].join(' ');
       case 'empty':
         return `Bei ${tName(i.tId)} sind noch nicht alle Stellen ausgefüllt.`;
       case 'parse':

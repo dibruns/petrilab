@@ -2,7 +2,7 @@
  * Parser für die Tupel-Notation markierter Petrinetze.
  *
  *   (P, T, W)            z. B. ({p1, p2}, {A}, (p1, A) + 2·(A, p2))
- *   (P, T, W, m0)        z. B. ({p1, p2}, {A}, (p1, A) + (A, p2), 2·p1)
+ *   (P, T, W, m₀)        z. B. ({p1, p2}, {A}, (p1, A) + (A, p2), 2·p1)
  *
  * Toleranzen:
  *  - Mathematische Unicode-Zeichen (𝑝1, 𝐴, p₁) werden per NFKC normalisiert.
@@ -211,7 +211,7 @@ type RawMarking =
   | { kind: 'terms'; terms: RawMarkingTerm[] }
   | { kind: 'vector'; values: number[]; span: SourceSpan };
 
-const TUPLE_FORMS = '(P, T, W), (P, T, W, m0), (P, T, W, i, o) oder (P, T, W, i, o, Σ, λ)';
+const TUPLE_FORMS = '(P, T, W), (P, T, W, m₀), (P, T, W, i, o) oder (P, T, W, i, o, Σ, λ)';
 
 const DESCRIBE: Record<TokType, string> = {
   lparen: '„(“',
@@ -302,7 +302,7 @@ class Parser {
       throw new ParseFailure(`Zu viele Tupel-Elemente: erwartet ${TUPLE_FORMS}.`, close);
     }
     if (close.type !== 'rparen') {
-      const context = labels ? 'Nach λ' : workflow ? 'Nach o' : marking ? 'Nach m0' : 'Nach W';
+      const context = labels ? 'Nach λ' : workflow ? 'Nach o' : marking ? 'Nach m₀' : 'Nach W';
       throw new ParseFailure(`${context}: erwartet „)“${labels || workflow ? '' : ' oder „+“'}, gefunden ${describe(close)}.`, close);
     }
     this.next();
